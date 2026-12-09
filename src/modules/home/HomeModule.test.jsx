@@ -92,7 +92,7 @@ describe('Home dashboard sections', () => {
     const links = screen.getAllByRole('link').map((el) => el.getAttribute('href'));
     expect(links).toContain('/safety-locker');
     expect(links).toContain('/memories');
-    expect(links).toContain('/mega-cloud');
+    expect(links).not.toContain('/mega-cloud');
     expect(links).toContain('/private-chat');
     expect(links).toContain('/quotes');
   });
@@ -106,7 +106,7 @@ describe('Home dashboard sections', () => {
 
     expect(screen.getByText('Your Story Gallery Awaits')).toBeTruthy();
     expect(screen.getByText('Add First Memory').closest('a')?.getAttribute('href')).toBe('/memories');
-    expect(screen.getByText('Open Cloud Drive').closest('a')?.getAttribute('href')).toBe('/mega-cloud');
+    expect(screen.queryByText('Open Cloud Drive')).toBeNull();
   });
 
   it('renders DailyQuoteCard and HomeFooter', () => {

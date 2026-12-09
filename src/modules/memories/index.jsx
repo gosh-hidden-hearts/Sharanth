@@ -405,7 +405,7 @@ export default function MemoriesModule() {
         <div className="glass-card memories-empty">
           <Images size={28} color="var(--accent-pink)" />
           <strong>No memories recorded yet</strong>
-          <span>Capture your first photo or video memory or open Cloud Drive to begin.</span>
+          <span>Capture your first photo or video memory to begin.</span>
         </div>
       ) : viewMode === 'timeline' ? (
         <div className="memories-timeline">

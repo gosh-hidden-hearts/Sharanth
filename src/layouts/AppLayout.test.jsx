@@ -34,6 +34,7 @@ describe('AppLayout navigation', () => {
     expect(screen.getByText('Home Body')).toBeTruthy();
     expect(screen.getByLabelText('Primary Navigation')).toBeTruthy();
     expect(screen.getByLabelText('Mobile Navigation')).toBeTruthy();
+    expect(screen.queryByText('Cloud Drive')).toBeNull();
 
     const moreButton = screen.getByLabelText('More modules');
     fireEvent.click(moreButton);

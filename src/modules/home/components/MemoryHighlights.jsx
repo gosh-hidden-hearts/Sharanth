@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Cloud, Film, Images, Sparkles } from 'lucide-react';
+import { Camera, Film, Images, Sparkles } from 'lucide-react';
 import { buildMediaStreamUrl, megaApi } from '../../../services/mega/megaApi.js';
 
-export function MemoryHighlights({ highlights = [], megaStatus = null }) {
+export function MemoryHighlights({ highlights = [] }) {
   const [previewUrls, setPreviewUrls] = useState({});
 
   useEffect(() => {
@@ -55,17 +55,13 @@ export function MemoryHighlights({ highlights = [], megaStatus = null }) {
           </div>
           <h3>Your Story Gallery Awaits</h3>
           <p>
-            No shared memories or photos have been added yet. Open Memories or Cloud Drive to
-            preserve your first photograph together.
+            No shared memories or photos have been added yet. Open Memories to preserve your first
+            photograph together.
           </p>
           <div className="highlights-empty__actions">
             <Link to="/memories" className="btn-primary">
               <Sparkles size={16} />
               Add First Memory
-            </Link>
-            <Link to="/mega-cloud" className="btn-ghost">
-              <Cloud size={16} />
-              {megaStatus?.connected ? 'Browse Cloud Drive' : 'Open Cloud Drive'}
             </Link>
           </div>
         </div>

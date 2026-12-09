@@ -12,7 +12,7 @@ export function QuickAccessGrid() {
       <div className="section-heading">
         <div>
           <h2>Our Private Spaces</h2>
-          <p>Direct gateways into our safety locker, shared memories, cloud drive, and private chat.</p>
+          <p>Direct gateways into our safety locker, shared memories, and private chat.</p>
         </div>
       </div>
 

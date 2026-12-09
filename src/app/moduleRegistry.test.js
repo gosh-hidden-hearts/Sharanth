@@ -17,10 +17,12 @@ describe('moduleRegistry', () => {
   });
 
   it('filters enabled modules and home quick-access cards', () => {
-    expect(getEnabledModules().length).toBe(6);
+    expect(getEnabledModules().length).toBe(5);
+    expect(getEnabledModules().some((m) => m.id === 'mega-cloud')).toBe(false);
     expect(getEnabledModules(['home', 'memories']).map((m) => m.id)).toEqual(['home', 'memories']);
     expect(getHomeQuickAccessModules().some((m) => m.id === 'home')).toBe(false);
-    expect(getHomeQuickAccessModules().length).toBe(5);
+    expect(getHomeQuickAccessModules().some((m) => m.id === 'mega-cloud')).toBe(false);
+    expect(getHomeQuickAccessModules().length).toBe(4);
   });
 
   it('falls back to a puzzle icon for unknown future module icons', () => {

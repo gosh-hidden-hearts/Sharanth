@@ -164,7 +164,7 @@
 .home-quick-grid {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .quick-card {
@@ -434,7 +434,7 @@
   gap: 0.4rem;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 900px) {
   .home-quick-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -5,7 +5,7 @@ export const megaCloudManifest = {
   icon: 'Cloud',
   description: 'Explore your shared private drive, folders, photos, videos and uploads.',
   navGroup: 'primary',
-  showOnHome: true,
+  showOnHome: false,
   order: 3,
-  enabledByDefault: true,
+  enabledByDefault: false,
 };
