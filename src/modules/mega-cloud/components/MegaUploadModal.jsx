@@ -48,17 +48,17 @@ export function MegaUploadModal({ open, currentPath, folderMap, onClose, onUploa
       setFile(null);
       onClose();
     } catch (err) {
-      setError(err.message || 'Upload to MEGA failed.');
+      setError(err.message || 'Upload failed.');
     } finally {
       setUploading(false);
     }
   }
 
   return (
-    <div className="mega-modal-backdrop" role="dialog" aria-modal="true" aria-label="Upload to MEGA Cloud">
+    <div className="mega-modal-backdrop" role="dialog" aria-modal="true" aria-label="Upload to Cloud Drive">
       <div className="glass-card mega-modal">
         <div className="mega-modal__header">
-          <h2>Upload to MEGA Cloud</h2>
+          <h2>Upload File</h2>
           <button type="button" className="mobile-icon-btn" onClick={onClose} aria-label="Close modal">
             <X size={18} />
           </button>
@@ -91,7 +91,7 @@ export function MegaUploadModal({ open, currentPath, folderMap, onClose, onUploa
           )}
 
           <label className="mega-field">
-            <span>Target MEGA Folder</span>
+            <span>Target Folder</span>
             <select
               value={targetFolder}
               onChange={(e) => setTargetFolder(e.target.value)}
@@ -99,7 +99,7 @@ export function MegaUploadModal({ open, currentPath, folderMap, onClose, onUploa
             >
               {folderOptions.map((pathOption) => (
                 <option key={pathOption} value={pathOption}>
-                  {pathOption}
+                  {pathOption.replace(/^MEGA\//i, '')}
                 </option>
               ))}
             </select>

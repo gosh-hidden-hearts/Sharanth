@@ -28,18 +28,18 @@ export function MegaConnectionBar({
           >
             {connected ? <Cloud size={14} /> : <CloudOff size={14} />}
             {connected
-              ? 'MEGA Connected'
+              ? 'Drive Connected'
               : configured
-                ? 'MEGA Disconnected'
-                : 'Awaiting MEGA Credentials'}
+                ? 'Drive Disconnected'
+                : 'Drive Setup Needed'}
           </span>
           {status?.accountMask && (
             <span className="mega-account-mask">{status.accountMask}</span>
           )}
         </div>
-        <h1 className="mega-title">MEGA Cloud Drive</h1>
+        <h1 className="mega-title">Cloud Drive</h1>
         <p className="mega-subtitle">
-          Encrypted mega.nz media explorer, folder sync, and direct photo/video uploads routed strictly through the backend.
+          Explore your shared folders, photos, videos, and private uploads in one place.
         </p>
         {quota?.spaceTotal && (
           <div className="mega-quota">
@@ -66,7 +66,7 @@ export function MegaConnectionBar({
               type="button"
               className="btn-ghost"
               onClick={() => setShowOtp((prev) => !prev)}
-              title="Enter 2FA code if enabled on MEGA"
+              title="Enter 2FA verification code if enabled"
             >
               <KeyRound size={16} />
               2FA
@@ -78,7 +78,7 @@ export function MegaConnectionBar({
               onClick={() => onConnect(otp)}
             >
               {busy ? <Loader2 size={16} className="spin" /> : <PlugZap size={16} />}
-              Connect MEGA
+              Connect Drive
             </button>
           </>
         ) : (

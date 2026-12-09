@@ -76,7 +76,7 @@ router.post('/', async (req, res, next) => {
     const payload = createQuoteSchema.parse(req.body || {});
     const supabase = getSupabaseAdmin();
     if (!supabase) {
-      return res.status(503).json({ error: 'Supabase is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database storage is awaiting configuration.' });
     }
 
     const profile = await resolveCoupleUser(req.authUser);
@@ -104,7 +104,7 @@ router.patch('/:id/favorite', async (req, res, next) => {
   try {
     const supabase = getSupabaseAdmin();
     if (!supabase) {
-      return res.status(503).json({ error: 'Supabase is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database storage is awaiting configuration.' });
     }
 
     const { data: existing, error: findErr } = await supabase
@@ -135,7 +135,7 @@ router.patch('/:id/daily', async (req, res, next) => {
   try {
     const supabase = getSupabaseAdmin();
     if (!supabase) {
-      return res.status(503).json({ error: 'Supabase is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database storage is awaiting configuration.' });
     }
 
     await supabase.from('favourite_quotes').update({ is_daily_featured: false }).eq('is_daily_featured', true);
@@ -159,7 +159,7 @@ router.delete('/:id', async (req, res, next) => {
   try {
     const supabase = getSupabaseAdmin();
     if (!supabase) {
-      return res.status(503).json({ error: 'Supabase is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database storage is awaiting configuration.' });
     }
 
     const { error } = await supabase.from('favourite_quotes').delete().eq('id', req.params.id);

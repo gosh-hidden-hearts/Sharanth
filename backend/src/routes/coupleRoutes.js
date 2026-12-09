@@ -49,7 +49,7 @@ router.patch('/', async (req, res, next) => {
     const payload = updateCoupleSchema.parse(req.body || {});
     const supabase = getSupabaseAdmin();
     if (!supabase) {
-      return res.status(503).json({ error: 'Supabase is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database storage is awaiting configuration.' });
     }
 
     const { data: existing, error: fetchErr } = await supabase

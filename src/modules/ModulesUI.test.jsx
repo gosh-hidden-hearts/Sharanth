@@ -193,8 +193,8 @@ describe('Phases 6-10 interactive module UIs', () => {
     );
 
     expect(await screen.findByText('beach.jpg')).toBeTruthy();
-    expect(screen.getByText('MEGA Connected')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Upload to MEGA/i })).toBeTruthy();
+    expect(screen.getByText('Drive Connected')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Upload File/i })).toBeTruthy();
   });
 
   it('renders Memories gallery with live MEGA media, categories, edit modal, and Timeline view', async () => {
@@ -209,7 +209,7 @@ describe('Phases 6-10 interactive module UIs', () => {
     expect(screen.getByRole('button', { name: 'Our First Memories' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Save \/ Edit/i }));
-    expect(await screen.findByText('Save & Edit MEGA Memory')).toBeTruthy();
+    expect(await screen.findByText('Save & Edit Memory')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     fireEvent.click(screen.getByRole('button', { name: /Timeline/i }));

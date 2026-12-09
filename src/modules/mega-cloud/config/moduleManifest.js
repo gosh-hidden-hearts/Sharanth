@@ -1,9 +1,9 @@
 export const megaCloudManifest = {
   id: 'mega-cloud',
-  name: 'MEGA Cloud',
+  name: 'Cloud Drive',
   route: '/mega-cloud',
   icon: 'Cloud',
-  description: 'Direct integration with your real MEGA Cloud drive, folders and uploads.',
+  description: 'Explore your shared private drive, folders, photos, videos and uploads.',
   navGroup: 'primary',
   showOnHome: true,
   order: 3,

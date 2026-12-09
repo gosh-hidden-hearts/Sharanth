@@ -58,7 +58,7 @@ export default function MegaCloudModule() {
         setStreamTokens({});
       }
     } catch (err) {
-      setError(err.message || 'Unable to list files from MEGA Cloud.');
+      setError(err.message || 'Unable to load files from Cloud Drive.');
     } finally {
       setLoadingFiles(false);
     }
@@ -72,7 +72,7 @@ export default function MegaCloudModule() {
       return nextStatus;
     } catch (err) {
       setStatus(null);
-      setError(err.message || 'Backend MEGA service is currently unreachable.');
+      setError(err.message || 'Cloud Drive is currently unavailable.');
       return null;
     }
   }, []);
@@ -98,7 +98,7 @@ export default function MegaCloudModule() {
       const nextStatus = await megaApi.connect(secondFactorCode);
       setStatus(nextStatus);
     } catch (err) {
-      setError(err.message || 'Failed to authenticate MEGA account.');
+      setError(err.message || 'Unable to connect your Cloud Drive.');
     } finally {
       setBusy(false);
     }
@@ -124,7 +124,7 @@ export default function MegaCloudModule() {
       await megaApi.bootstrapFolders();
       await loadFiles();
     } catch (err) {
-      setError(err.message || 'Failed to bootstrap MEGA folders.');
+      setError(err.message || 'Unable to sync folders.');
     } finally {
       setBusy(false);
     }
@@ -180,10 +180,9 @@ export default function MegaCloudModule() {
 
       {status && !status.configured && (
         <div className="glass-card mega-empty">
-          <strong>MEGA Credentials Pending in Backend Environment</strong>
+          <strong>Cloud Drive Setup Needed</strong>
           <span>
-            Add <code>MEGA_EMAIL</code> and <code>MEGA_PASSWORD</code> to{' '}
-            <code>backend/.env</code> and restart the backend server to connect your real MEGA drive.
+            Cloud storage is not connected on the server yet. Please contact the administrator.
           </span>
         </div>
       )}
@@ -221,7 +220,7 @@ export default function MegaCloudModule() {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Search MEGA files..."
+                  placeholder="Search files..."
                   className="mega-input"
                   style={{ width: '100%', paddingLeft: '2.2rem' }}
                 />
@@ -262,14 +261,14 @@ export default function MegaCloudModule() {
 
             <button type="button" className="btn-primary" onClick={() => setUploadOpen(true)}>
               <Upload size={16} />
-              Upload to MEGA
+              Upload File
             </button>
           </div>
 
           {loadingFiles ? (
             <div className="glass-card mega-empty">
               <Loader2 size={24} className="spin" />
-              <span>Loading encrypted MEGA nodes...</span>
+              <span>Loading your files...</span>
             </div>
           ) : filesData.items?.length === 0 ? (
             <div className="glass-card mega-empty">

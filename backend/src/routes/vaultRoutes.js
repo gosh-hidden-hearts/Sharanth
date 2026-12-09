@@ -42,7 +42,7 @@ router.post('/', async (req, res, next) => {
     const payload = encryptedRecordSchema.parse(req.body || {});
     const profile = await resolveCoupleUser(req.authUser);
     if (!profile) {
-      return res.status(503).json({ error: 'Supabase user profile is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database user profile is awaiting configuration.' });
     }
     const result = await vaultService.createOwnerRecord(profile.id, payload);
     return res.status(201).json(result);
@@ -56,7 +56,7 @@ router.patch('/:id', async (req, res, next) => {
     const payload = updateRecordSchema.parse(req.body || {});
     const profile = await resolveCoupleUser(req.authUser);
     if (!profile) {
-      return res.status(503).json({ error: 'Supabase user profile is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database user profile is awaiting configuration.' });
     }
     return res.json(await vaultService.updateOwnerRecord(profile.id, req.params.id, payload));
   } catch (error) {
@@ -68,7 +68,7 @@ router.delete('/:id', async (req, res, next) => {
   try {
     const profile = await resolveCoupleUser(req.authUser);
     if (!profile) {
-      return res.status(503).json({ error: 'Supabase user profile is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database user profile is awaiting configuration.' });
     }
     return res.json(await vaultService.deleteOwnerRecord(profile.id, req.params.id));
   } catch (error) {

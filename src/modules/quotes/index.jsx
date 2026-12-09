@@ -197,8 +197,7 @@ export default function QuotesModule() {
         <div className="glass-card" style={{ padding: '1.5rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
           <HeartHandshake size={24} color="var(--accent-pink)" style={{ marginBottom: '0.4rem' }} />
           <div>
-            Connect Supabase &amp; Firebase Admin in <code>backend/.env</code> to add custom quotes
-            and save favourites to your private database.
+            Cloud quote storage is not connected yet, so you can browse your saved favourites here.
           </div>
         </div>
       ) : quotes.length === 0 ? (

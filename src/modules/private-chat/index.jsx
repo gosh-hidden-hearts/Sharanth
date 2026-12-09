@@ -189,8 +189,8 @@ export default function PrivateChatModule() {
           <div className="chat-empty">
             <MessageCircleHeart size={28} color="var(--accent-pink)" />
             <p>
-              Real-time messaging is ready. Configure <code>SUPABASE_SERVICE_ROLE_KEY</code>, Firebase
-              Admin credentials, and <code>VITE_SUPABASE_*</code> to enable live chat persistence.
+              Real-time messaging is ready. Chat storage is currently connecting so your messages
+              can sync privately.
             </p>
           </div>
         ) : loading ? (
@@ -300,7 +300,7 @@ export default function PrivateChatModule() {
               notifyTyping(Boolean(e.target.value.trim()));
             }}
             placeholder={
-              configured ? 'Write a private message...' : 'Configure backend & Supabase to message...'
+              configured ? 'Write a private message...' : 'Chat is connecting...'
             }
             className="chat-input"
           />

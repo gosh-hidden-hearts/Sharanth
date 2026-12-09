@@ -106,7 +106,7 @@ describe('Home dashboard sections', () => {
 
     expect(screen.getByText('Your Story Gallery Awaits')).toBeTruthy();
     expect(screen.getByText('Add First Memory').closest('a')?.getAttribute('href')).toBe('/memories');
-    expect(screen.getByText('Connect MEGA Cloud').closest('a')?.getAttribute('href')).toBe('/mega-cloud');
+    expect(screen.getByText('Open Cloud Drive').closest('a')?.getAttribute('href')).toBe('/mega-cloud');
   });
 
   it('renders DailyQuoteCard and HomeFooter', () => {
@@ -119,7 +119,7 @@ describe('Home dashboard sections', () => {
 
     expect(screen.getByText(/Always yours\./)).toBeTruthy();
     expect(screen.getByText(/— Us/)).toBeTruthy();
-    expect(screen.getByText(/Client-Side AES-256-GCM Vault/)).toBeTruthy();
+    expect(screen.getByText(/Encrypted Personal Locker/)).toBeTruthy();
   });
 
   it('renders complete HomeModule dashboard', async () => {

@@ -37,7 +37,7 @@ router.post('/', uploadMiddleware.single('file'), async (req, res, next) => {
 
     const profile = await resolveCoupleUser(req.authUser);
     if (!profile) {
-      return res.status(503).json({ error: 'Supabase user profile is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database user profile is awaiting configuration.' });
     }
 
     const result = await chatService.sendMessage({
@@ -56,7 +56,7 @@ router.patch('/:id/read', async (req, res, next) => {
   try {
     const profile = await resolveCoupleUser(req.authUser);
     if (!profile) {
-      return res.status(503).json({ error: 'Supabase user profile is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database user profile is awaiting configuration.' });
     }
     return res.json(await chatService.markAsRead(req.params.id, profile.id));
   } catch (error) {
@@ -68,7 +68,7 @@ router.delete('/:id', async (req, res, next) => {
   try {
     const profile = await resolveCoupleUser(req.authUser);
     if (!profile) {
-      return res.status(503).json({ error: 'Supabase user profile is awaiting configuration.' });
+      return res.status(503).json({ error: 'Database user profile is awaiting configuration.' });
     }
     return res.json(await chatService.deleteMessage(req.params.id, profile.id));
   } catch (error) {

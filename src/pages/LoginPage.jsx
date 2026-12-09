@@ -43,7 +43,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await sendPasswordReset(email);
-      setNotice('If this authorized email exists in Firebase, a password reset link has been sent.');
+      setNotice('If this authorized email is registered, a password reset link has been sent.');
     } catch (err) {
       setError(err.message || 'Unable to send password reset email.');
     } finally {
@@ -80,7 +80,7 @@ export default function LoginPage() {
               lineHeight: 1.5,
             }}
           >
-            Firebase Web configuration is awaiting `.env` credentials (`VITE_FIREBASE_*`).
+            Authentication service is not configured yet.
           </div>
         )}
 
@@ -215,7 +215,7 @@ export default function LoginPage() {
             Two-User Allowlist Active
           </span>
           <span>
-            API: {backendHealth.reachable ? 'Online' : 'Offline'} • v{appConfig.appVersion}
+            {backendHealth.reachable ? 'Connected' : 'Offline'} • v{appConfig.appVersion}
           </span>
         </div>
       </div>

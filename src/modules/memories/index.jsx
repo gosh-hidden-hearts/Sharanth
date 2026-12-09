@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   CalendarRange,
-  Cloud,
   Edit3,
   Film,
   FolderPlus,
@@ -121,7 +120,7 @@ export default function MemoriesModule() {
       await memoriesService.syncAllMega();
       await loadAll();
     } catch (err) {
-      setError(err.message || 'Unable to sync MEGA media into Supabase.');
+      setError(err.message || 'Unable to save cloud photos right now.');
     } finally {
       setSyncing(false);
     }
@@ -183,8 +182,7 @@ export default function MemoriesModule() {
         <div>
           <h1>Memories</h1>
           <p>
-            All photos &amp; videos from your MEGA Cloud drive alongside your saved couple albums and
-            timeline moments.
+            All your shared photos, videos, albums, and timeline moments in one private space.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -196,7 +194,7 @@ export default function MemoriesModule() {
               onClick={handleSyncAllMega}
             >
               <RefreshCw size={16} />
-              {syncing ? 'Saving MEGA Media...' : `Save All MEGA (${unsavedMegaCount})`}
+              {syncing ? 'Saving...' : `Save All (${unsavedMegaCount})`}
             </button>
           )}
           <button
@@ -207,7 +205,7 @@ export default function MemoriesModule() {
             title={
               supabaseConfigured
                 ? 'Upload a new photo or video memory'
-                : 'Configure Supabase to upload new titled memories here (or upload via MEGA Cloud)'
+                : 'Add new memories once album storage is connected'
             }
           >
             <Plus size={16} />
@@ -216,30 +214,9 @@ export default function MemoriesModule() {
         </div>
       </header>
 
-      {(megaConnected || megaError) && (
-        <div
-          className="glass-card"
-          style={{
-            padding: '0.85rem 1.15rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
-            flexWrap: 'wrap',
-            fontSize: '0.86rem',
-          }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)' }}>
-            <Cloud size={16} color="var(--accent-lavender)" />
-            {megaConnected
-              ? `Live MEGA Cloud connected • ${total} total media memories (${unsavedMegaCount} awaiting caption/album save)`
-              : `MEGA Cloud notice: ${megaError}`}
-          </span>
-          {!supabaseConfigured && megaConnected && (
-            <span style={{ color: 'var(--status-warning)', fontSize: '0.8rem' }}>
-              Add Supabase keys in backend/.env to save captions &amp; albums
-            </span>
-          )}
+      {megaError && (
+        <div role="alert" className="memories-alert">
+          Cloud media notice: {megaError}
         </div>
       )}
 
@@ -252,10 +229,9 @@ export default function MemoriesModule() {
       {!configured && !loading && (
         <div className="glass-card memories-empty">
           <Images size={28} color="var(--accent-lavender)" />
-          <strong>Backend / Cloud Configuration Pending</strong>
+          <strong>Gallery Setup Needed</strong>
           <span>
-            Ensure the backend server is running and configured in <code>backend/.env</code> to load
-            your MEGA Cloud photos, videos, and saved Memories.
+            Unable to connect to your private gallery right now. Please try again shortly.
           </span>
         </div>
       )}
@@ -291,7 +267,7 @@ export default function MemoriesModule() {
                 setPage(1);
               }}
             >
-              MEGA Unsaved ({unsavedMegaCount})
+              Unsaved ({unsavedMegaCount})
             </button>
           </>
         )}
@@ -424,12 +400,12 @@ export default function MemoriesModule() {
       )}
 
       {loading ? (
-        <div className="glass-card memories-empty">Loading memories &amp; MEGA media...</div>
+        <div className="glass-card memories-empty">Loading memories...</div>
       ) : memories.length === 0 ? (
         <div className="glass-card memories-empty">
           <Images size={28} color="var(--accent-pink)" />
           <strong>No memories recorded yet</strong>
-          <span>Capture your first photo or video memory or connect MEGA Cloud to begin.</span>
+          <span>Capture your first photo or video memory or open Cloud Drive to begin.</span>
         </div>
       ) : viewMode === 'timeline' ? (
         <div className="memories-timeline">
@@ -460,7 +436,7 @@ export default function MemoriesModule() {
                   <div className="memory-card__meta">
                     <span>{memory.memory_date}</span>
                     <span>
-                      {memory.memory_albums?.name || (memory.isSaved === false ? 'MEGA Drive' : 'Shared')}
+                      {memory.memory_albums?.name || (memory.isSaved === false ? 'Cloud Drive' : 'Shared')}
                     </span>
                   </div>
                   <h3 className="memory-card__title">{memory.title}</h3>
@@ -515,7 +491,7 @@ export default function MemoriesModule() {
                   <div className="memory-card__meta">
                     <span>{memory.memory_date}</span>
                     <span>
-                      {memory.memory_albums?.name || (memory.isSaved === false ? 'MEGA' : 'Memory')}
+                      {memory.memory_albums?.name || (memory.isSaved === false ? 'Cloud' : 'Memory')}
                     </span>
                   </div>
                   <h3 className="memory-card__title">{memory.title}</h3>

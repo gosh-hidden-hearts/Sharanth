@@ -41,7 +41,7 @@ export function MemoryViewerModal({
                 <Calendar size={13} /> {memory.memory_date}
               </span>
               {memory.memory_albums?.name && <span className="pill-badge">{memory.memory_albums.name}</span>}
-              {isUnsavedMega && <span className="pill-badge">MEGA Cloud Media</span>}
+              {isUnsavedMega && <span className="pill-badge">Cloud Media</span>}
               {memory.location && (
                 <span>
                   <MapPin size={13} /> {memory.location}
@@ -119,7 +119,7 @@ export function MemoryViewerModal({
                     checked={deleteMega}
                     onChange={(e) => setDeleteMega(e.target.checked)}
                   />
-                  Also trash file in MEGA
+                  Also remove file from Cloud Drive
                 </label>
               )}
               <button
@@ -129,7 +129,7 @@ export function MemoryViewerModal({
                 onClick={handleConfirmDelete}
                 style={{ color: 'var(--status-danger)' }}
               >
-                {isUnsavedMega ? 'Move MEGA File to Bin' : 'Confirm Delete'}
+                {isUnsavedMega ? 'Move to Trash' : 'Confirm Delete'}
               </button>
               <button type="button" className="btn-ghost" onClick={() => setConfirmDelete(false)}>
                 Cancel

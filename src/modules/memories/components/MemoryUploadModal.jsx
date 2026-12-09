@@ -182,7 +182,7 @@ export function MemoryUploadModal({ open, albums, onClose, onSubmit }) {
             </button>
             <button type="submit" className="btn-primary" disabled={submitting || !file || !title.trim()}>
               {submitting ? <Loader2 size={16} className="spin" /> : <Upload size={16} />}
-              {submitting ? 'Uploading to MEGA...' : 'Save Memory'}
+              {submitting ? 'Uploading...' : 'Save Memory'}
             </button>
           </div>
         </form>

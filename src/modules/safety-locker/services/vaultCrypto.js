@@ -27,7 +27,7 @@ function base64ToBytes(base64) {
 function getSubtleCrypto() {
   const cryptoObj = globalThis.crypto;
   if (!cryptoObj?.subtle) {
-    throw new Error('Web Crypto API (AES-256-GCM) is unavailable in this environment.');
+    throw new Error('Secure browser encryption is unavailable in this environment.');
   }
   return cryptoObj;
 }

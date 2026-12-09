@@ -76,7 +76,7 @@ export function MemoryEditModal({
     <div className="memories-modal-backdrop" role="dialog" aria-modal="true" aria-label="Edit or Save Memory">
       <div className="glass-card memories-modal">
         <div className="memories-modal__header">
-          <h2>{isUnsavedMega ? 'Save & Edit MEGA Memory' : 'Edit Memory Details'}</h2>
+          <h2>{isUnsavedMega ? 'Save & Edit Memory' : 'Edit Memory Details'}</h2>
           <button type="button" className="mobile-icon-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
@@ -93,8 +93,7 @@ export function MemoryEditModal({
               fontSize: '0.84rem',
             }}
           >
-            Supabase is awaiting configuration in <code>backend/.env</code>. Submitting will rename
-            the file directly on MEGA Cloud; add Supabase keys to persist captions, albums &amp; favourites.
+            Submitting will rename the file directly in Cloud Drive. Full album and caption saving will activate once database sync is enabled.
           </div>
         )}
 
@@ -197,7 +196,7 @@ export function MemoryEditModal({
                   disabled={!supabaseConfigured}
                   onChange={(e) => setRenameMegaFile(e.target.checked)}
                 />
-                Also rename file on MEGA Cloud ({leadFile.file_name})
+                Also rename file in Cloud Drive ({leadFile.file_name})
               </label>
             )}
           </div>
@@ -217,7 +216,7 @@ export function MemoryEditModal({
               {saving
                 ? 'Saving...'
                 : !supabaseConfigured
-                  ? 'Rename in MEGA'
+                  ? 'Rename File'
                   : isUnsavedMega
                     ? 'Save to Memories'
                     : 'Save Changes'}

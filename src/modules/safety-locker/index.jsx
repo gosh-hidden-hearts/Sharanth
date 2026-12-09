@@ -180,7 +180,7 @@ export default function SafetyLockerModule() {
         <div>
           <h1>Safety Locker</h1>
           <p>
-            Owner-only zero-knowledge encrypted vault using browser-side AES-256-GCM &amp; PBKDF2.
+            Private encrypted vault for your personal notes, sensitive details, and saved passwords.
           </p>
         </div>
         {unlocked && (
@@ -227,8 +227,8 @@ export default function SafetyLockerModule() {
             Safety Locker is Locked
           </h2>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Enter your personal Locker Passphrase to derive your AES-256-GCM decryption key locally.
-            Your passphrase is never sent to any server.
+            Enter your personal Locker Passphrase to unlock your private records.
+            Your passphrase stays strictly on your device.
           </p>
           <input
             type="password"
@@ -248,8 +248,7 @@ export default function SafetyLockerModule() {
         <>
           {!configured && (
             <div className="glass-card" style={{ padding: '1rem 1.25rem', color: 'var(--status-warning)' }}>
-              Supabase &amp; Firebase Admin configuration in <code>backend/.env</code> is pending, so
-              vault records cannot be saved remotely yet.
+              Cloud vault storage is not ready yet, so new records cannot be saved remotely right now.
             </div>
           )}
 

@@ -18,7 +18,7 @@ export const vaultService = {
 
   async createOwnerRecord(ownerUserId, record, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -50,7 +50,7 @@ export const vaultService = {
 
   async updateOwnerRecord(ownerUserId, recordId, updates, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -73,7 +73,7 @@ export const vaultService = {
 
   async deleteOwnerRecord(ownerUserId, recordId, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }

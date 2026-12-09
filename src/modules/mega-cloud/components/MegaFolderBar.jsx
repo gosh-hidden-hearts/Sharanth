@@ -34,14 +34,14 @@ export function MegaFolderBar({
 
   return (
     <div className="glass-card mega-folder-bar">
-      <div className="mega-breadcrumbs" aria-label="MEGA Folder Breadcrumb">
+      <div className="mega-breadcrumbs" aria-label="Folder Breadcrumb">
         <button
           type="button"
           className={`mega-crumb ${!currentPath ? 'is-active' : ''}`}
           onClick={() => onNavigate('')}
         >
           <Home size={14} />
-          MEGA Root
+          Drive Root
         </button>
         {segments.map((segment, idx) => {
           const pathUpTo = segments.slice(0, idx + 1).join('/');
@@ -70,7 +70,7 @@ export function MegaFolderBar({
               className={`mega-shortcut-pill ${currentPath === folderPath ? 'is-active' : ''}`}
               onClick={() => onNavigate(folderPath)}
             >
-              {folderPath}
+              {folderPath.replace(/^MEGA\//i, '')}
             </button>
           ))}
         </div>

@@ -53,7 +53,7 @@ export function AppLayout() {
           <div className="app-status-card">
             <div className="app-status-line">
               <span className={`status-dot ${backendHealth.reachable ? 'is-online' : 'is-offline'}`} />
-              <span>{backendHealth.reachable ? 'API Connected' : 'API Offline'}</span>
+              <span>{backendHealth.reachable ? 'Connected' : 'Offline'}</span>
             </div>
             <div className="app-status-meta">
               <ShieldCheck size={14} color="var(--accent-lavender)" />
@@ -88,7 +88,7 @@ export function AppLayout() {
           <div className="mobile-topbar__actions">
             <span
               className={`status-dot ${backendHealth.reachable ? 'is-online' : 'is-offline'}`}
-              title={backendHealth.reachable ? 'API Connected' : 'API Offline'}
+              title={backendHealth.reachable ? 'Connected' : 'Offline'}
             />
             <button
               type="button"

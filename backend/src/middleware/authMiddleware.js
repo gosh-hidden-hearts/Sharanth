@@ -47,7 +47,7 @@ export function createRequireAuthorizedCouple({
         const projectId = getProjectId();
         if (!projectId || projectId.includes('your-project-id')) {
           return res.status(503).json({
-            error: 'Firebase Authentication is awaiting backend FIREBASE_PROJECT_ID configuration.',
+            error: 'Authentication service is awaiting server configuration.',
           });
         }
         decoded = await verifyWithPublicCerts(token, projectId);

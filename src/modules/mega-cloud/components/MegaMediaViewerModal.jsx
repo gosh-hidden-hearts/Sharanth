@@ -27,7 +27,7 @@ export function MegaMediaViewerModal({ item, streamUrl, downloadUrl, onClose, on
               {item.name}
             </h2>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              {item.path} • {formatBytes(item.size)}
+              {String(item.path || '').replace(/^\/?MEGA(?=\/|$)/i, 'Drive')} • {formatBytes(item.size)}
               {item.timestamp ? ` • ${new Date(item.timestamp).toLocaleDateString()}` : ''}
             </span>
           </div>

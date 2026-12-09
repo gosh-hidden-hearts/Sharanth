@@ -14,7 +14,7 @@ export function HomeFooter() {
       <div className="home-footer__meta">
         <span className="home-footer__privacy">
           <Lock size={13} color="var(--accent-lavender)" />
-          Private Two-User Access • Firebase Verified • Client-Side AES-256-GCM Vault
+          Private Two-User Access • Verified Entry • Encrypted Personal Locker
         </span>
         <span>
           v{appConfig.appVersion} • © {year} {appConfig.appName}

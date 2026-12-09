@@ -171,7 +171,7 @@ export async function streamMegaMedia(req, res, next) {
 
     const node = await megaService.getNodeById(nodeId);
     if (!node || node.directory) {
-      return res.status(404).json({ error: 'Media file not found in MEGA.' });
+      return res.status(404).json({ error: 'Media file not found in Cloud Drive.' });
     }
 
     if (isPreview) {

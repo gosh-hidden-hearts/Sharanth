@@ -97,7 +97,7 @@ class MegaCloudService {
 
   async connect(secondFactorCode = '') {
     if (!isMegaConfigured()) {
-      const err = new Error('MEGA Cloud credentials are awaiting backend environment configuration.');
+      const err = new Error('Cloud storage credentials are awaiting server configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -143,7 +143,7 @@ class MegaCloudService {
         this.connectedAt = null;
         this.accountQuota = null;
         logger.warn('MEGA Cloud authentication failed', { message: error.message });
-        const err = new Error(`MEGA connection failed: ${error.message}`);
+        const err = new Error(`Cloud storage connection failed: ${error.message}`);
         err.statusCode = 502;
         throw err;
       } finally {
@@ -390,7 +390,7 @@ class MegaCloudService {
   async renameNode(nodeId, newName) {
     const node = await this.getNodeById(nodeId);
     if (!node) {
-      const err = new Error('MEGA item not found.');
+      const err = new Error('Cloud item not found.');
       err.statusCode = 404;
       throw err;
     }
@@ -402,7 +402,7 @@ class MegaCloudService {
   async deleteNode(nodeId, permanent = false) {
     const node = await this.getNodeById(nodeId);
     if (!node) {
-      const err = new Error('MEGA file not found.');
+      const err = new Error('Cloud file not found.');
       err.statusCode = 404;
       throw err;
     }

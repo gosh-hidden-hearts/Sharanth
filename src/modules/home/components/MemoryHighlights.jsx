@@ -55,8 +55,8 @@ export function MemoryHighlights({ highlights = [], megaStatus = null }) {
           </div>
           <h3>Your Story Gallery Awaits</h3>
           <p>
-            No shared memories or MEGA photos have been indexed yet. Connect your MEGA Cloud drive or
-            upload your first photograph to see highlights appear here automatically.
+            No shared memories or photos have been added yet. Open Memories or Cloud Drive to
+            preserve your first photograph together.
           </p>
           <div className="highlights-empty__actions">
             <Link to="/memories" className="btn-primary">
@@ -65,7 +65,7 @@ export function MemoryHighlights({ highlights = [], megaStatus = null }) {
             </Link>
             <Link to="/mega-cloud" className="btn-ghost">
               <Cloud size={16} />
-              {megaStatus?.connected ? 'Browse MEGA Drive' : 'Connect MEGA Cloud'}
+              {megaStatus?.connected ? 'Browse Cloud Drive' : 'Open Cloud Drive'}
             </Link>
           </div>
         </div>

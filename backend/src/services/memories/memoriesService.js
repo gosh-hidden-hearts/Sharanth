@@ -74,7 +74,7 @@ function mapMegaNodeToMemory(node) {
     caption: '',
     description: '',
     memory_date: memoryDate,
-    location: node.folderPath ? `MEGA/${node.folderPath}` : 'MEGA Root',
+    location: node.folderPath ? node.folderPath.replace(/^MEGA\//i, '') : 'Cloud Drive',
     is_favorite: false,
     album_id: null,
     memory_albums: null,
@@ -108,7 +108,7 @@ export const memoriesService = {
 
   async createAlbum({ name, description = '', megaFolderPath, userId }, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -247,14 +247,14 @@ export const memoriesService = {
     client = getSupabaseAdmin()
   ) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration to save memory details.');
+      const err = new Error('Database storage is awaiting configuration to save memory details.');
       err.statusCode = 503;
       throw err;
     }
 
     let node = await megaService.getNodeById(nodeId);
     if (!node || node.directory) {
-      const err = new Error('MEGA photo or video not found.');
+      const err = new Error('Photo or video not found in Cloud Drive.');
       err.statusCode = 404;
       throw err;
     }
@@ -350,7 +350,7 @@ export const memoriesService = {
 
   async syncAllMegaToMemories({ userId = null, uid = null } = {}, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -369,7 +369,7 @@ export const memoriesService = {
           nodeId: node.nodeId,
           title: readableTitleFromFilename(node.name),
           memoryDate: node.timestamp ? node.timestamp.slice(0, 10) : undefined,
-          location: node.folderPath ? `MEGA/${node.folderPath}` : 'MEGA Root',
+          location: node.folderPath ? node.folderPath.replace(/^MEGA\//i, '') : 'Cloud Drive',
           userId,
           uid,
         },
@@ -396,7 +396,7 @@ export const memoriesService = {
     client = getSupabaseAdmin()
   ) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -474,7 +474,7 @@ export const memoriesService = {
 
   async updateMemory(id, updates, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -513,7 +513,7 @@ export const memoriesService = {
 
   async deleteMemory(id, { deleteMega = false } = {}, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }

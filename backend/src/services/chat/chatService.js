@@ -29,7 +29,7 @@ export const chatService = {
 
   async sendMessage({ senderId, body = '', replyToId = null, file = null }, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -97,7 +97,7 @@ export const chatService = {
 
   async markAsRead(messageId, readerUserId, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }
@@ -115,7 +115,7 @@ export const chatService = {
 
   async deleteMessage(messageId, senderUserId, client = getSupabaseAdmin()) {
     if (!client) {
-      const err = new Error('Supabase is awaiting configuration.');
+      const err = new Error('Database storage is awaiting configuration.');
       err.statusCode = 503;
       throw err;
     }

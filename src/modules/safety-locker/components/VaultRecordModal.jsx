@@ -155,7 +155,7 @@ export function VaultRecordModal({ open, editingRecord, onClose, onSave }) {
               rows={4}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Encrypted locally in your browser with AES-256-GCM before storage..."
+              placeholder="Add private notes or sensitive details (encrypted on your device)..."
               className="vault-input"
             />
           </label>

@@ -3,7 +3,7 @@ export const safetyLockerManifest = {
   name: 'Safety Locker',
   route: '/safety-locker',
   icon: 'LockKeyhole',
-  description: 'Client-side AES-256-GCM encrypted notes, personal records and password vault.',
+  description: 'Privately encrypted personal notes, sensitive records and password vault.',
   navGroup: 'primary',
   showOnHome: true,
   order: 1,

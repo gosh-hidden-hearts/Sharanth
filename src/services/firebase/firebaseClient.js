@@ -71,19 +71,19 @@ export function formatFirebaseAuthError(error) {
   const code = error?.code || '';
   switch (code) {
     case 'auth/user-not-found':
-      return 'This authorized account has not been created in Firebase Console yet. Please add it under Authentication -> Users.';
+      return 'This authorized account has not been registered yet.';
     case 'auth/wrong-password':
       return 'Incorrect password. Please try again or use Forgot password.';
     case 'auth/invalid-credential':
-      return 'Invalid credentials, or this account is not yet registered in Firebase Console.';
+      return 'Incorrect email or password, or this account is not registered yet.';
     case 'auth/operation-not-allowed':
-      return 'Email/Password sign-in is not enabled in Firebase Console (Authentication -> Sign-in method).';
+      return 'Email/Password sign-in is currently disabled.';
     case 'auth/too-many-requests':
       return 'Too many requests detected. Please wait a few minutes before trying again.';
     case 'auth/user-disabled':
-      return 'This account has been disabled in Firebase Authentication.';
+      return 'This account has been disabled.';
     case 'auth/network-request-failed':
-      return 'Network error communicating with Firebase Authentication.';
+      return 'Network error while signing in. Please check your connection.';
     default:
       return error?.message || 'Authentication failed. Please try again.';
   }
@@ -91,7 +91,7 @@ export function formatFirebaseAuthError(error) {
 
 export async function signInWithEmailPassword(email, password) {
   if (!firebaseAuth) {
-    throw new Error('Firebase Authentication is awaiting environment configuration.');
+    throw new Error('Authentication service is not configured yet.');
   }
   try {
     const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
@@ -108,7 +108,7 @@ export async function signOutFirebase() {
 
 export async function requestVerificationEmail() {
   if (!firebaseAuth?.currentUser) {
-    throw new Error('No authenticated user session found.');
+    throw new Error('No active session found.');
   }
   try {
     await sendEmailVerification(firebaseAuth.currentUser);
@@ -119,7 +119,7 @@ export async function requestVerificationEmail() {
 
 export async function sendResetPasswordEmail(email) {
   if (!firebaseAuth) {
-    throw new Error('Firebase Authentication is awaiting environment configuration.');
+    throw new Error('Authentication service is not configured yet.');
   }
   try {
     await sendPasswordResetEmail(firebaseAuth, email);
