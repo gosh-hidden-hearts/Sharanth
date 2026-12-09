@@ -1,32 +1,37 @@
 :root {
-  --bg-obsidian: #06040b;
-  --bg-deep-violet: #11091f;
-  --bg-surface: rgba(23, 14, 38, 0.68);
-  --bg-surface-hover: rgba(34, 21, 56, 0.82);
+  --bg-obsidian: #05030a;
+  --bg-midnight: #0c0717;
+  --bg-deep-violet: #160c29;
+  --bg-surface: rgba(22, 13, 38, 0.72);
+  --bg-surface-strong: rgba(28, 17, 48, 0.86);
+  --bg-surface-hover: rgba(38, 23, 62, 0.85);
   --border-glass: rgba(196, 168, 255, 0.16);
-  --border-accent: rgba(232, 156, 208, 0.35);
+  --border-highlight: rgba(255, 255, 255, 0.08);
+  --border-accent: rgba(232, 156, 208, 0.42);
 
-  --accent-pink: #e89cd0;
-  --accent-lavender: #c4a8ff;
-  --accent-rose: #d46ba8;
+  --accent-pink: #f0a4d7;
+  --accent-lavender: #c7b0ff;
+  --accent-rose: #d96ba8;
+  --accent-plum: #7e5be0;
 
-  --text-primary: #f7f3ff;
-  --text-secondary: #c5b8db;
-  --text-muted: #8f7fb0;
+  --text-primary: #faf6ff;
+  --text-secondary: #cbbde2;
+  --text-muted: #9382b5;
 
   --status-success: #5be4a8;
   --status-warning: #f5c26b;
   --status-danger: #ff7a90;
 
   --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 26px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
 
-  --shadow-glow: 0 18px 48px rgba(8, 3, 18, 0.65);
-  --transition-smooth: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-glow: 0 20px 52px rgba(4, 2, 12, 0.72);
+  --shadow-accent: 0 12px 32px rgba(217, 107, 168, 0.16);
+  --transition-smooth: 240ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  --font-display: 'Georgia', 'Times New Roman', serif;
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 *,
@@ -40,12 +45,16 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overflow-x: hidden;
   background:
-    radial-gradient(circle at 15% 15%, rgba(196, 168, 255, 0.14), transparent 42%),
-    radial-gradient(circle at 85% 20%, rgba(232, 156, 208, 0.12), transparent 38%),
-    linear-gradient(160deg, var(--bg-obsidian) 0%, var(--bg-deep-violet) 55%, #090512 100%);
+    radial-gradient(circle at 12% 10%, rgba(199, 176, 255, 0.14), transparent 38%),
+    radial-gradient(circle at 88% 16%, rgba(240, 164, 215, 0.12), transparent 36%),
+    radial-gradient(circle at 50% 95%, rgba(126, 91, 224, 0.12), transparent 44%),
+    linear-gradient(165deg, var(--bg-obsidian) 0%, var(--bg-midnight) 46%, var(--bg-deep-violet) 100%);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: var(--font-sans);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -61,33 +70,44 @@ select {
   font-family: inherit;
 }
 
+:focus-visible {
+  outline: 2px solid var(--accent-pink);
+  outline-offset: 2px;
+}
+
 .glass-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-md);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-glow);
-  transition: transform var(--transition-smooth), border-color var(--transition-smooth), background var(--transition-smooth);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-glow), inset 0 1px 0 var(--border-highlight);
+  transition:
+    transform var(--transition-smooth),
+    border-color var(--transition-smooth),
+    background var(--transition-smooth),
+    box-shadow var(--transition-smooth);
 }
 
 .glass-card--interactive:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--border-accent);
   background: var(--bg-surface-hover);
+  box-shadow: var(--shadow-glow), var(--shadow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .pill-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.35rem 0.78rem;
+  padding: 0.36rem 0.85rem;
   border-radius: 999px;
   font-size: 0.76rem;
+  font-weight: 500;
   letter-spacing: 0.03em;
   color: var(--accent-lavender);
-  background: rgba(196, 168, 255, 0.1);
-  border: 1px solid rgba(196, 168, 255, 0.22);
+  background: rgba(199, 176, 255, 0.1);
+  border: 1px solid rgba(199, 176, 255, 0.24);
 }
 
 .btn-primary {
@@ -95,18 +115,22 @@ select {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border: 1px solid rgba(232, 156, 208, 0.4);
-  background: linear-gradient(135deg, rgba(212, 107, 168, 0.85), rgba(146, 114, 232, 0.85));
+  min-height: 44px;
+  border: 1px solid rgba(240, 164, 215, 0.45);
+  background: linear-gradient(135deg, rgba(217, 107, 168, 0.9), rgba(126, 91, 224, 0.9));
   color: #fff;
-  padding: 0.72rem 1.25rem;
+  padding: 0.72rem 1.3rem;
   border-radius: var(--radius-sm);
   font-weight: 600;
+  font-size: 0.92rem;
   cursor: pointer;
-  transition: transform var(--transition-smooth), opacity var(--transition-smooth);
+  box-shadow: 0 8px 24px rgba(126, 91, 224, 0.26);
+  transition: transform var(--transition-smooth), opacity var(--transition-smooth), box-shadow var(--transition-smooth);
 }
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgba(217, 107, 168, 0.32);
 }
 
 .btn-primary:disabled {
@@ -119,16 +143,51 @@ select {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
+  min-height: 42px;
   border: 1px solid var(--border-glass);
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-secondary);
   padding: 0.6rem 1rem;
   border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: border-color var(--transition-smooth), color var(--transition-smooth);
+  transition: border-color var(--transition-smooth), color var(--transition-smooth), background var(--transition-smooth);
 }
 
 .btn-ghost:hover {
   border-color: var(--border-accent);
   color: var(--text-primary);
+  background: rgba(240, 164, 215, 0.08);
+}
+
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.section-heading p {
+  margin: 0.2rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

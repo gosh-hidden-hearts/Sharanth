@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Lock, Sparkles } from 'lucide-react';
+import { Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useBackendHealth } from '../hooks/useBackendHealth.js';
 import { appConfig } from '../config/appConfig.js';
@@ -32,17 +32,17 @@ export default function LoginPage() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '1.25rem' }}>
-      <div className="glass-card" style={{ width: '100%', maxWidth: 440, padding: '2rem' }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <div className="pill-badge" style={{ marginBottom: '0.85rem' }}>
+      <div className="glass-card" style={{ width: '100%', maxWidth: 448, padding: '2.1rem' }}>
+        <div style={{ textAlign: 'center', marginBottom: '1.65rem' }}>
+          <div className="pill-badge" style={{ marginBottom: '0.95rem' }}>
             <Sparkles size={14} />
             Private Two-User Sanctuary
           </div>
-          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1.75rem' }}>
+          <h1 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 700 }}>
             {appConfig.appName}
           </h1>
-          <p style={{ margin: '0.45rem 0 0', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-            Authorized access only. Public sign-up is disabled.
+          <p style={{ margin: '0.5rem 0 0', color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
+            Authorized access only. Public registration is permanently disabled.
           </p>
         </div>
 
@@ -65,6 +65,7 @@ export default function LoginPage() {
 
         {(error || authError) && (
           <div
+            role="alert"
             style={{
               marginBottom: '1rem',
               padding: '0.8rem 1rem',
@@ -79,8 +80,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.95rem' }}>
-          <label style={{ display: 'grid', gap: '0.4rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
+          <label style={{ display: 'grid', gap: '0.42rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
             Authorized Email
             <input
               type="email"
@@ -90,16 +91,17 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="partner1@example.com"
               style={{
+                minHeight: 46,
                 padding: '0.78rem 0.95rem',
                 borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--border-glass)',
-                background: 'rgba(9, 6, 16, 0.72)',
+                background: 'rgba(8, 4, 15, 0.76)',
                 color: 'var(--text-primary)',
               }}
             />
           </label>
 
-          <label style={{ display: 'grid', gap: '0.4rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+          <label style={{ display: 'grid', gap: '0.42rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
             Password
             <input
               type="password"
@@ -109,10 +111,11 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••••••"
               style={{
+                minHeight: 46,
                 padding: '0.78rem 0.95rem',
                 borderRadius: 'var(--radius-sm)',
                 border: '1px solid var(--border-glass)',
-                background: 'rgba(9, 6, 16, 0.72)',
+                background: 'rgba(8, 4, 15, 0.76)',
                 color: 'var(--text-primary)',
               }}
             />
@@ -120,12 +123,31 @@ export default function LoginPage() {
 
           <button type="submit" className="btn-primary" disabled={submitting || !isFirebaseConfigured}>
             <Lock size={16} />
-            {submitting ? 'Signing In...' : 'Enter Private Universe'}
+            {submitting ? 'Verifying Credentials...' : 'Enter Private Universe'}
           </button>
         </form>
 
-        <div style={{ marginTop: '1.2rem', fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Backend API: {backendHealth.reachable ? 'Online' : 'Offline'} • v{appConfig.appVersion}
+        <div
+          style={{
+            marginTop: '1.35rem',
+            paddingTop: '1rem',
+            borderTop: '1px solid var(--border-glass)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            fontSize: '0.76rem',
+            color: 'var(--text-muted)',
+            gap: '0.75rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <ShieldCheck size={14} color="var(--accent-lavender)" />
+            Two-User Allowlist Active
+          </span>
+          <span>
+            API: {backendHealth.reachable ? 'Online' : 'Offline'} • v{appConfig.appVersion}
+          </span>
         </div>
       </div>
     </div>

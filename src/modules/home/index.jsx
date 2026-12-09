@@ -1,25 +1,61 @@
-import { Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { appConfig } from '../../config/appConfig.js';
-import { formatFriendlyDate } from '../../utils/formatters.js';
-import { ModuleScaffold } from '../../components/ModuleScaffold.jsx';
+import { getDailyFallbackQuote, homeService } from './services/homeService.js';
+import { WelcomeHero } from './components/WelcomeHero.jsx';
 import { QuickAccessGrid } from './components/QuickAccessGrid.jsx';
+import { MemoryHighlights } from './components/MemoryHighlights.jsx';
+import { DailyQuoteCard } from './components/DailyQuoteCard.jsx';
+import { HomeFooter } from './components/HomeFooter.jsx';
 import './styles/home.css';
 
+const INITIAL_DASHBOARD = {
+  settings: {
+    space_title: appConfig.appName,
+    relationship_intro:
+      'A quiet digital sanctuary built exclusively for our shared memories, private notes, and quiet moments together.',
+    anniversary_date: null,
+  },
+  partners: [
+    { display_name: appConfig.partners.partner1Name, avatar_url: null, role: 'partner_1' },
+    { display_name: appConfig.partners.partner2Name, avatar_url: null, role: 'partner_2' },
+  ],
+  highlights: [],
+  dailyQuote: getDailyFallbackQuote(),
+  megaStatus: null,
+};
+
 export default function HomeModule() {
+  const { user } = useAuth();
+  const [dashboard, setDashboard] = useState(INITIAL_DASHBOARD);
+
+  useEffect(() => {
+    let active = true;
+    homeService
+      .getDashboardData()
+      .then((data) => {
+        if (active && data) {
+          setDashboard(data);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
-    <div style={{ display: 'grid', gap: '1.25rem' }}>
-      <ModuleScaffold
-        title={appConfig.appName}
-        subtitle={`${appConfig.partners.partner1Name} & ${appConfig.partners.partner2Name} • ${formatFriendlyDate()}`}
-        phase="Phase 2 Scaffold • Phase 3 Home UI Next"
-        icon={Sparkles}
-        capabilities={[
-          'Personalized couple welcome & relationship milestone header (Phase 3)',
-          'Dynamic quick-access navigation powered by moduleRegistry.js',
-          'Recent MEGA memory highlights & daily love quote integration (Phases 7 & 10)',
-        ]}
+    <div className="home-page">
+      <WelcomeHero
+        settings={dashboard.settings}
+        partners={dashboard.partners}
+        currentUserEmail={user?.email}
       />
       <QuickAccessGrid />
+      <MemoryHighlights highlights={dashboard.highlights} megaStatus={dashboard.megaStatus} />
+      <DailyQuoteCard quote={dashboard.dailyQuote} />
+      <HomeFooter />
     </div>
   );
 }

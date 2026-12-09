@@ -74,6 +74,15 @@ describe('MEGA folder map & Express app health', () => {
 
       const protectedRes = await fetch(`http://127.0.0.1:${port}/api/mega/status`);
       assert.equal(protectedRes.status, 401);
+
+      const coupleRes = await fetch(`http://127.0.0.1:${port}/api/couple`);
+      assert.equal(coupleRes.status, 401);
+
+      const dailyQuoteRes = await fetch(`http://127.0.0.1:${port}/api/quotes/daily`);
+      assert.equal(dailyQuoteRes.status, 401);
+
+      const highlightsRes = await fetch(`http://127.0.0.1:${port}/api/memories/highlights`);
+      assert.equal(highlightsRes.status, 401);
     } finally {
       server.close();
     }
