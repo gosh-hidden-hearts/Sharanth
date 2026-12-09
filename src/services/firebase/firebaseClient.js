@@ -1,4 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app';
+import { getAnalytics, isSupported as isAnalyticsSupported } from 'firebase/analytics';
 import {
   getAuth,
   onAuthStateChanged,
@@ -16,6 +17,9 @@ const firebaseConfig = {
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
+  ...(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
+    ? { measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID }
+    : {}),
 };
 
 const PLACEHOLDER_TOKENS = ['your-firebase-api-key', 'your-project-id', 'your-firebase-app-id'];
@@ -34,15 +38,32 @@ export function isFirebaseConfigured() {
 
 let appInstance = null;
 let authInstance = null;
+let analyticsInstance = null;
 
 if (isFirebaseConfigured()) {
   appInstance = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
   authInstance = getAuth(appInstance);
-  setPersistence(authInstance, browserLocalPersistence).catch(() => {});
+
+  if (typeof window !== 'undefined') {
+    setPersistence(authInstance, browserLocalPersistence).catch(() => {});
+
+    if (firebaseConfig.measurementId) {
+      isAnalyticsSupported()
+        .then((supported) => {
+          if (supported && appInstance) {
+            analyticsInstance = getAnalytics(appInstance);
+          }
+        })
+        .catch(() => {});
+    }
+  }
 }
 
 export const firebaseApp = appInstance;
 export const firebaseAuth = authInstance;
+export function getFirebaseAnalytics() {
+  return analyticsInstance;
+}
 
 export async function signInWithEmailPassword(email, password) {
   if (!firebaseAuth) {
