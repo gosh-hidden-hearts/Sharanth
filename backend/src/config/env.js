@@ -20,7 +20,7 @@ const devCorsExtras =
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
-  port: Number(process.env.PORT || 4000),
+  port: Number(process.env.PORT || 4001),
   corsOrigins: Array.from(new Set([...configuredCors, ...devCorsExtras])),
   allowedUserEmails: parseCsvList(process.env.ALLOWED_USER_EMAILS, { lowercase: true, maxItems: 2 }),
   allowedUserUids: parseCsvList(process.env.ALLOWED_USER_UIDS, { maxItems: 2 }),
