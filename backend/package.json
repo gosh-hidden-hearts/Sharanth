@@ -1,0 +1,25 @@
+{
+  "name": "us-private-universe-backend",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Secure Express API, Firebase token verification, Supabase server bridge, and real megajs cloud service.",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test src/tests/*.test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "firebase-admin": "^13.1.0",
+    "helmet": "^8.0.0",
+    "megajs": "^1.3.10",
+    "multer": "^2.5.0",
+    "sharp": "^0.33.5",
+    "zod": "^3.24.2"
+  }
+}

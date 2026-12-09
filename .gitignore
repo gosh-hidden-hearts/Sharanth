@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+.pnp
+.pnp.*
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+.vite/
+coverage/
+
+# Environment & Secrets (NEVER commit real secrets)
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+backend/.env
+backend/.env.local
+backend/.env.*.local
+python-services/.env
+!.env.example
+!backend/.env.example
+!python-services/.env.example
+
+# Firebase / Cloud / Service Account credentials
+*firebase-adminsdk*.json
+service-account*.json
+*-credentials*.json
+*.pem
+*.key
+*.p12
+
+# MEGA local cache / temporary streams / uploads
+.mega-session*
+backend/tmp/
+backend/uploads/
+uploads/
+tmp/
+
+# Python
+python-services/.venv/
+python-services/venv/
+**/__pycache__/
+**/*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/

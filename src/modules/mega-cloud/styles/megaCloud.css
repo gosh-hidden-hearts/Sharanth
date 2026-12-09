@@ -1,0 +1,7 @@
+.mega-folder-tree {
+  display: grid;
+  gap: 0.45rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86rem;
+  color: var(--accent-lavender);
+}

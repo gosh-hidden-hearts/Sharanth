@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MODULE_REGISTRY,
+  getEnabledModules,
+  getHomeQuickAccessModules,
+  getModuleIcon,
+} from './moduleRegistry.js';
+import { isEmailAllowlistedClient } from '../config/appConfig.js';
+
+describe('moduleRegistry', () => {
+  it('registers all 6 core modules with unique ids and routes', () => {
+    const ids = MODULE_REGISTRY.map((m) => m.id);
+    const routes = MODULE_REGISTRY.map((m) => m.route);
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
+    expect(new Set(routes).size).toBe(6);
+  });
+
+  it('filters enabled modules and home quick-access cards', () => {
+    expect(getEnabledModules().length).toBe(6);
+    expect(getEnabledModules(['home', 'memories']).map((m) => m.id)).toEqual(['home', 'memories']);
+    expect(getHomeQuickAccessModules().some((m) => m.id === 'home')).toBe(false);
+    expect(getHomeQuickAccessModules().length).toBe(5);
+  });
+
+  it('falls back to a puzzle icon for unknown future module icons', () => {
+    expect(getModuleIcon('NonExistentIcon')).toBeDefined();
+  });
+});
+
+describe('isEmailAllowlistedClient', () => {
+  it('matches default placeholder emails case-insensitively and rejects outsiders', () => {
+    expect(isEmailAllowlistedClient('PARTNER1@EXAMPLE.COM')).toBe(true);
+    expect(isEmailAllowlistedClient('stranger@example.com')).toBe(false);
+    expect(isEmailAllowlistedClient('')).toBe(false);
+  });
+});
