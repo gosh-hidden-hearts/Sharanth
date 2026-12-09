@@ -8,10 +8,22 @@ const connectSchema = z.object({
   secondFactorCode: z.string().trim().max(12).optional(),
 });
 
+const folderSchema = z.object({
+  folderPath: z.string().trim().min(1).max(300),
+});
+
+const renameSchema = z.object({
+  name: z.string().trim().min(1).max(180),
+});
+
 const listQuerySchema = z.object({
   folderPath: z.string().trim().max(300).optional().default(''),
   search: z.string().trim().max(120).optional().default(''),
   type: z.enum(['all', 'folder', 'image', 'video', 'other']).optional().default('all'),
+  sort: z
+    .enum(['date_desc', 'date_asc', 'name_asc', 'name_desc', 'size_desc', 'size_asc'])
+    .optional()
+    .default('date_desc'),
   page: z.coerce.number().int().min(1).optional().default(1),
   limit: z.coerce.number().int().min(1).max(100).optional().default(30),
 });
@@ -59,6 +71,16 @@ export async function bootstrapMegaFolders(_req, res, next) {
   }
 }
 
+export async function createMegaFolder(req, res, next) {
+  try {
+    const { folderPath } = folderSchema.parse(req.body || {});
+    const folder = await megaService.createFolder(folderPath);
+    res.status(201).json({ folder });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function listMegaFiles(req, res, next) {
   try {
     const query = listQuerySchema.parse(req.query);
@@ -84,7 +106,22 @@ export async function uploadMegaFile(req, res, next) {
       folderPath,
     });
 
-    res.status(201).json({ file: uploaded });
+    const token = signMediaToken({ uid: req.authUser.uid, nodeId: uploaded.nodeId });
+    res.status(201).json({
+      file: uploaded,
+      streamPath: `/api/mega/stream/${encodeURIComponent(uploaded.nodeId)}?token=${encodeURIComponent(token)}`,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function renameMegaFile(req, res, next) {
+  try {
+    const { nodeId } = req.params;
+    const { name } = renameSchema.parse(req.body || {});
+    const file = await megaService.renameNode(nodeId, name);
+    res.json({ file });
   } catch (error) {
     next(error);
   }
@@ -104,6 +141,8 @@ export async function streamMegaMedia(req, res, next) {
   try {
     const { nodeId } = req.params;
     const queryToken = req.query.token ? String(req.query.token) : '';
+    const isPreview = String(req.query.preview || '') === '1';
+    const isDownload = String(req.query.download || '') === '1';
 
     if (queryToken) {
       const verified = verifyMediaToken(queryToken, nodeId);
@@ -126,11 +165,29 @@ export async function streamMegaMedia(req, res, next) {
       return res.status(404).json({ error: 'Media file not found in MEGA.' });
     }
 
+    if (isPreview) {
+      try {
+        const previewBuffer = await megaService.getPreviewBuffer(nodeId);
+        if (previewBuffer) {
+          res.setHeader('Content-Type', 'image/jpeg');
+          res.setHeader('Cache-Control', 'private, max-age=300');
+          res.setHeader('Content-Length', String(previewBuffer.length));
+          return res.send(previewBuffer);
+        }
+      } catch {
+        // Fall back to direct file stream if preview conversion fails
+      }
+    }
+
     const totalSize = Number(node.size || 0);
     const contentType = inferContentType(node.name);
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'private, max-age=300');
     res.setHeader('Accept-Ranges', 'bytes');
+    if (isDownload && node.name) {
+      const safeName = node.name.replace(/["\r\n]/g, '_');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+    }
 
     const rangeHeader = req.headers.range;
     if (rangeHeader && totalSize > 0) {

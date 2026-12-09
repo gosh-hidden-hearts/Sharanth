@@ -16,6 +16,7 @@ import {
   verifyDatabaseSchema,
 } from '../services/database/supabaseService.js';
 import { getMegaFolderPaths } from '../config/megaConfig.js';
+import { classifyMediaType, sortMegaNodes } from '../services/mega/megaService.js';
 import { createApp } from '../app.js';
 
 function createMockRes() {
@@ -218,9 +219,43 @@ describe('MEGA folder map & Express app auth protection', () => {
         body: JSON.stringify({ is_enabled: false }),
       });
       assert.equal(toggleRes.status, 401);
+
+      for (const postRoute of [
+        '/api/mega/folders',
+        '/api/memories/albums',
+        '/api/vault',
+        '/api/chat',
+        '/api/quotes',
+      ]) {
+        const res = await fetch(`http://127.0.0.1:${port}${postRoute}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        assert.equal(res.status, 401);
+      }
     } finally {
       server.close();
     }
+  });
+
+  it('classifies media extensions and sorts folders ahead of files', () => {
+    assert.equal(classifyMediaType('trip.WEBP'), 'image');
+    assert.equal(classifyMediaType('clip.mp4'), 'video');
+    assert.equal(classifyMediaType('doc.pdf'), 'other');
+
+    const sorted = sortMegaNodes(
+      [
+        { name: 'z.jpg', directory: false, size: 10, timestamp: '2026-01-01' },
+        { name: 'FolderA', directory: true, size: 0, timestamp: '2025-01-01' },
+        { name: 'a.jpg', directory: false, size: 20, timestamp: '2026-02-01' },
+      ],
+      'name_asc'
+    );
+    assert.deepEqual(
+      sorted.map((item) => item.name),
+      ['FolderA', 'a.jpg', 'z.jpg']
+    );
   });
 });
 

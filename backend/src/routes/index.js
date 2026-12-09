@@ -19,7 +19,7 @@ router.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'us-private-universe-backend',
-    phase: 'Phase 5',
+    phase: 'Phase 10 - Core Modules Ready',
     integrations: {
       firebaseAdminConfigured: isFirebaseAdminConfigured(),
       supabaseConfigured: isSupabaseAdminConfigured(),

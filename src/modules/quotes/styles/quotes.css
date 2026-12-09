@@ -1,4 +1,120 @@
-.quotes-highlight {
+.quotes-page {
+  display: grid;
+  gap: 1.2rem;
+}
+
+.quotes-header {
+  padding: 1.35rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.quotes-header h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+}
+
+.quotes-header p {
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.quotes-featured {
+  padding: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+  background: linear-gradient(140deg, rgba(32, 18, 52, 0.85), rgba(20, 11, 35, 0.88));
+}
+
+.quotes-featured blockquote {
+  margin: 0;
   font-family: var(--font-display);
   font-style: italic;
+  font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+  line-height: 1.4;
+}
+
+.quotes-categories {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.quotes-chip {
+  border: 1px solid var(--border-glass);
+  background: rgba(18, 11, 31, 0.68);
+  color: var(--text-secondary);
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.quotes-chip.is-active {
+  border-color: var(--border-accent);
+  background: rgba(240, 164, 215, 0.14);
+  color: var(--accent-pink);
+}
+
+.quotes-form {
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.quotes-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.quotes-input {
+  min-height: 42px;
+  padding: 0.58rem 0.88rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-glass);
+  background: rgba(8, 4, 15, 0.78);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.quotes-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.quote-item-card {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.quote-item-card blockquote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.18rem;
+  line-height: 1.48;
+}
+
+.quote-item-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .quotes-form__row {
+    grid-template-columns: 1fr;
+  }
 }

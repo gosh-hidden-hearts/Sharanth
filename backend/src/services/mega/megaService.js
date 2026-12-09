@@ -6,6 +6,8 @@ import { logger } from '../../utils/logger.js';
 
 const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'avif']);
 const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'webm', 'mkv', 'm4v', 'avi']);
+const MAX_THUMBNAIL_CACHE_ITEMS = 40;
+const MAX_THUMBNAIL_SOURCE_BYTES = 18 * 1024 * 1024;
 
 function maskEmail(email = '') {
   const [local = '', domain = ''] = email.split('@');
@@ -13,7 +15,7 @@ function maskEmail(email = '') {
   return `${local[0]}***@${domain}`;
 }
 
-function classifyMediaType(name = '') {
+export function classifyMediaType(name = '') {
   const ext = name.split('.').pop()?.toLowerCase() || '';
   if (IMAGE_EXTENSIONS.has(ext)) return 'image';
   if (VIDEO_EXTENSIONS.has(ext)) return 'video';
@@ -42,11 +44,36 @@ function serializeNode(node) {
   };
 }
 
+export function sortMegaNodes(items, sort = 'date_desc') {
+  const sorted = [...items];
+  sorted.sort((a, b) => {
+    if (a.directory !== b.directory) return a.directory ? -1 : 1;
+    switch (sort) {
+      case 'date_asc':
+        return (a.timestamp || '').localeCompare(b.timestamp || '');
+      case 'name_asc':
+        return a.name.localeCompare(b.name);
+      case 'name_desc':
+        return b.name.localeCompare(a.name);
+      case 'size_desc':
+        return (b.size || 0) - (a.size || 0);
+      case 'size_asc':
+        return (a.size || 0) - (b.size || 0);
+      case 'date_desc':
+      default:
+        return (b.timestamp || '').localeCompare(a.timestamp || '');
+    }
+  });
+  return sorted;
+}
+
 class MegaCloudService {
   constructor() {
     this.storage = null;
     this.connectedAt = null;
+    this.accountQuota = null;
     this.connectPromise = null;
+    this.thumbnailCache = new Map();
   }
 
   getStatus() {
@@ -56,6 +83,7 @@ class MegaCloudService {
       connected: Boolean(this.storage),
       connectedAt: this.connectedAt,
       accountMask: isMegaConfigured() ? maskEmail(env.mega.email) : null,
+      quota: this.accountQuota,
       folderMap: getMegaFolderPaths(),
     };
   }
@@ -86,11 +114,27 @@ class MegaCloudService {
 
         this.storage = storage;
         this.connectedAt = new Date().toISOString();
+
+        if (typeof storage.getAccountInfo === 'function') {
+          try {
+            const info = await storage.getAccountInfo();
+            if (info && typeof info === 'object') {
+              this.accountQuota = {
+                spaceUsed: info.spaceUsed ?? null,
+                spaceTotal: info.spaceTotal ?? null,
+              };
+            }
+          } catch {
+            this.accountQuota = null;
+          }
+        }
+
         logger.info('MEGA Cloud session established', { accountMask: maskEmail(env.mega.email) });
         return this.getStatus();
       } catch (error) {
         this.storage = null;
         this.connectedAt = null;
+        this.accountQuota = null;
         logger.warn('MEGA Cloud authentication failed', { message: error.message });
         const err = new Error(`MEGA connection failed: ${error.message}`);
         err.statusCode = 502;
@@ -109,6 +153,8 @@ class MegaCloudService {
     }
     this.storage = null;
     this.connectedAt = null;
+    this.accountQuota = null;
+    this.thumbnailCache.clear();
     return this.getStatus();
   }
 
@@ -164,37 +210,39 @@ class MegaCloudService {
     return ensured;
   }
 
-  async listFiles({ folderPath = '', search = '', type = 'all', page = 1, limit = 30 } = {}) {
+  async createFolder(folderPath) {
+    const node = await this.resolveOrCreateFolder(folderPath);
+    return serializeNode(node);
+  }
+
+  async listFiles({ folderPath = '', search = '', type = 'all', sort = 'date_desc', page = 1, limit = 30 } = {}) {
     const storage = await this.ensureConnected();
     let baseNode = storage.root;
 
-    if (folderPath) {
+    if (folderPath && folderPath !== '/') {
       const found = await this.findFolder(folderPath);
       if (!found) {
-        return { items: [], total: 0, page, limit, folderPath };
+        return { items: [], total: 0, page, limit, folderPath, exists: false };
       }
       baseNode = found;
     }
 
     const searchLower = search.trim().toLowerCase();
-    const children = (baseNode.children || []).map(serializeNode).filter((item) => {
+    const filtered = (baseNode.children || []).map(serializeNode).filter((item) => {
       if (searchLower && !item.name.toLowerCase().includes(searchLower)) return false;
       if (type !== 'all' && item.mediaType !== type) return false;
       return true;
     });
 
-    children.sort((a, b) => {
-      if (a.directory !== b.directory) return a.directory ? -1 : 1;
-      return (b.timestamp || '').localeCompare(a.timestamp || '');
-    });
-
+    const sorted = sortMegaNodes(filtered, sort);
     const offset = Math.max(0, (page - 1) * limit);
     return {
       folderPath: folderPath || '/',
-      total: children.length,
+      exists: true,
+      total: sorted.length,
       page,
       limit,
-      items: children.slice(offset, offset + limit),
+      items: sorted.slice(offset, offset + limit),
     };
   }
 
@@ -231,6 +279,49 @@ class MegaCloudService {
     return storage.files?.[nodeId] || null;
   }
 
+  async getPreviewBuffer(nodeId) {
+    if (this.thumbnailCache.has(nodeId)) {
+      const cached = this.thumbnailCache.get(nodeId);
+      this.thumbnailCache.delete(nodeId);
+      this.thumbnailCache.set(nodeId, cached);
+      return cached;
+    }
+
+    const node = await this.getNodeById(nodeId);
+    if (!node || node.directory || classifyMediaType(node.name) !== 'image') {
+      return null;
+    }
+    if ((node.size || 0) > MAX_THUMBNAIL_SOURCE_BYTES) {
+      return null;
+    }
+
+    const rawBuffer = await node.downloadBuffer();
+    const previewBuffer = await sharp(rawBuffer)
+      .rotate()
+      .resize(420, 420, { fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 78 })
+      .toBuffer();
+
+    if (this.thumbnailCache.size >= MAX_THUMBNAIL_CACHE_ITEMS) {
+      const oldestKey = this.thumbnailCache.keys().next().value;
+      if (oldestKey) this.thumbnailCache.delete(oldestKey);
+    }
+    this.thumbnailCache.set(nodeId, previewBuffer);
+    return previewBuffer;
+  }
+
+  async renameNode(nodeId, newName) {
+    const node = await this.getNodeById(nodeId);
+    if (!node) {
+      const err = new Error('MEGA item not found.');
+      err.statusCode = 404;
+      throw err;
+    }
+    await node.rename(newName);
+    this.thumbnailCache.delete(nodeId);
+    return serializeNode(node);
+  }
+
   async deleteNode(nodeId, permanent = false) {
     const node = await this.getNodeById(nodeId);
     if (!node) {
@@ -239,6 +330,7 @@ class MegaCloudService {
       throw err;
     }
     await node.delete(Boolean(permanent));
+    this.thumbnailCache.delete(nodeId);
     return { deleted: true, nodeId, permanent: Boolean(permanent) };
   }
 }

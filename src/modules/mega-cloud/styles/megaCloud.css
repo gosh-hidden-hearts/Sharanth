@@ -1,7 +1,347 @@
-.mega-folder-tree {
+.mega-page {
   display: grid;
-  gap: 0.45rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.86rem;
+  gap: 1.15rem;
+}
+
+.mega-connection-bar {
+  padding: 1.35rem 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.mega-connection-bar__badge-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.55rem;
+}
+
+.mega-badge--connected {
+  color: var(--status-success);
+  background: rgba(91, 228, 168, 0.12);
+  border-color: rgba(91, 228, 168, 0.35);
+}
+
+.mega-badge--disconnected {
+  color: var(--status-warning);
+  background: rgba(245, 194, 107, 0.1);
+  border-color: rgba(245, 194, 107, 0.35);
+}
+
+.mega-account-mask {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.mega-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+}
+
+.mega-subtitle {
+  margin: 0.3rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  max-width: 62ch;
+}
+
+.mega-quota {
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
   color: var(--accent-lavender);
+}
+
+.mega-connection-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.mega-folder-bar {
+  padding: 1rem 1.25rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.mega-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.mega-crumb-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mega-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: none;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  padding: 0.38rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.mega-crumb.is-active {
+  background: rgba(240, 164, 215, 0.16);
+  color: var(--accent-pink);
+}
+
+.mega-shortcuts {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.mega-shortcut-pill {
+  border: 1px solid var(--border-glass);
+  background: rgba(12, 7, 23, 0.5);
+  color: var(--text-muted);
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.mega-shortcut-pill.is-active,
+.mega-shortcut-pill:hover {
+  border-color: var(--border-accent);
+  color: var(--accent-lavender);
+}
+
+.mega-new-folder-form {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.mega-toolbar {
+  padding: 0.95rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.mega-toolbar__filters {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.mega-input {
+  min-height: 42px;
+  padding: 0.58rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-glass);
+  background: rgba(8, 4, 15, 0.78);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.mega-input--compact {
+  width: 150px;
+}
+
+.mega-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+.mega-node-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border: 1px solid var(--border-glass);
+  cursor: pointer;
+  color: inherit;
+}
+
+.mega-node-thumb {
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  background: rgba(9, 5, 18, 0.8);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--accent-lavender);
+}
+
+.mega-node-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mega-node-body {
+  padding: 0.85rem 1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.mega-node-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mega-node-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.mega-empty {
+  padding: 2.2rem 1.5rem;
+  text-align: center;
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  color: var(--text-secondary);
+}
+
+.mega-alert {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+}
+
+.mega-alert--error {
+  background: rgba(255, 122, 144, 0.12);
+  border: 1px solid rgba(255, 122, 144, 0.35);
+  color: var(--status-danger);
+}
+
+.mega-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 2, 10, 0.82);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 70;
+}
+
+.mega-modal,
+.mega-viewer-modal {
+  width: 100%;
+  max-width: 520px;
+  padding: 1.4rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.mega-viewer-modal {
+  max-width: 860px;
+}
+
+.mega-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.mega-modal__header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+}
+
+.mega-modal__form {
+  display: grid;
+  gap: 0.95rem;
+}
+
+.mega-field {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.mega-upload-preview {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(8, 4, 15, 0.65);
+  border: 1px solid var(--border-glass);
+}
+
+.mega-upload-preview img,
+.mega-upload-preview video {
+  max-height: 220px;
+  width: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.mega-upload-preview__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.mega-viewer-stage {
+  max-height: 62vh;
+  background: rgba(6, 3, 12, 0.85);
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.mega-viewer-stage img,
+.mega-viewer-stage video {
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
+
+.mega-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.mega-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.spin {
+  animation: mega-spin 1s linear infinite;
+}
+
+@keyframes mega-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

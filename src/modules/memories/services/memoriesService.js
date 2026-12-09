@@ -2,7 +2,22 @@ import { apiRequest } from '../../../services/api/apiClient.js';
 
 export const memoriesService = {
   listAlbums: () => apiRequest('/memories/albums'),
-  listMemories: () => apiRequest('/memories'),
-  createMemory: (payload) => apiRequest('/memories', { method: 'POST', body: payload }),
-  deleteMemory: (id) => apiRequest(`/memories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  createAlbum: (payload) => apiRequest('/memories/albums', { method: 'POST', body: payload }),
+  listMemories: (filters = {}) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== null && value !== '' && value !== false && value !== 'all') {
+        params.set(key, String(value));
+      }
+    }
+    const qs = params.toString();
+    return apiRequest(`/memories${qs ? `?${qs}` : ''}`);
+  },
+  uploadMemory: (formData) => apiRequest('/memories', { method: 'POST', body: formData }),
+  updateMemory: (id, payload) =>
+    apiRequest(`/memories/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload }),
+  deleteMemory: (id, deleteMega = false) =>
+    apiRequest(`/memories/${encodeURIComponent(id)}?deleteMega=${deleteMega}`, {
+      method: 'DELETE',
+    }),
 };
