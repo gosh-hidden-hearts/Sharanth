@@ -7,6 +7,7 @@ import {
   syncSupabaseAuthenticatedClaim,
   touchUserLastSeen,
 } from '../services/auth/authService.js';
+import { listRecentAuditLogs } from '../services/database/supabaseService.js';
 
 const bootstrapSchema = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
@@ -18,7 +19,13 @@ export async function getSession(req, res, next) {
     const claimUpdated = await syncSupabaseAuthenticatedClaim(req.authUser.uid, req.authUser.claims);
     let profile = await getAuthorizedUserProfile(req.authUser.uid);
 
-    if (profile) {
+    if (!profile) {
+      const bootstrapped = await bootstrapCoupleProfile({
+        uid: req.authUser.uid,
+        email: req.authUser.email,
+      });
+      profile = bootstrapped.profile || null;
+    } else {
       await touchUserLastSeen(profile.id);
     }
 
@@ -77,6 +84,15 @@ export async function logoutSession(req, res, next) {
     });
 
     res.json({ loggedOut: true, tokensRevoked: true });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getAuditLogs(req, res, next) {
+  try {
+    const result = await listRecentAuditLogs(req.query.limit);
+    res.json(result);
   } catch (error) {
     next(error);
   }

@@ -3,6 +3,7 @@ import { isFirebaseAdminConfigured } from '../config/firebaseAdmin.js';
 import { isSupabaseAdminConfigured } from '../config/supabaseAdmin.js';
 import { isMegaConfigured } from '../config/megaConfig.js';
 import { requireAuthorizedCouple } from '../middleware/authMiddleware.js';
+import { verifyDatabaseSchema } from '../services/database/supabaseService.js';
 import authRoutes from './authRoutes.js';
 import megaRoutes from './megaRoutes.js';
 import memoriesRoutes from './memoriesRoutes.js';
@@ -18,13 +19,21 @@ router.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'us-private-universe-backend',
-    phase: 'Phase 2',
+    phase: 'Phase 5',
     integrations: {
       firebaseAdminConfigured: isFirebaseAdminConfigured(),
       supabaseConfigured: isSupabaseAdminConfigured(),
       megaConfigured: isMegaConfigured(),
     },
   });
+});
+
+router.get('/db/status', requireAuthorizedCouple, async (_req, res, next) => {
+  try {
+    res.json(await verifyDatabaseSchema());
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.use('/mega', megaRoutes);

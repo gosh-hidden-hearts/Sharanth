@@ -1,18 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogOut, MailCheck, RefreshCw } from 'lucide-react';
 
 export function EmailVerificationGate({ email, onResend, onRefresh, onLogout }) {
   const [busy, setBusy] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return undefined;
+    const timer = setTimeout(() => setCooldownSeconds((prev) => prev - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldownSeconds]);
+
   async function handleResend() {
+    if (cooldownSeconds > 0) return;
     setBusy(true);
     setFeedback('');
     setError('');
     try {
       await onResend();
-      setFeedback('Verification email sent. Check your inbox and spam folder.');
+      setCooldownSeconds(30);
+      setFeedback('Verification email sent. Check your inbox and spam folder, then click Continue.');
     } catch (err) {
       setError(err.message || 'Unable to send verification email right now.');
     } finally {
@@ -27,7 +36,7 @@ export function EmailVerificationGate({ email, onResend, onRefresh, onLogout }) 
     try {
       const updated = await onRefresh();
       if (!updated?.emailVerified) {
-        setFeedback('Email is not verified yet. Please click the verification link in your email.');
+        setFeedback('Your email is still unverified. Click the link in your email before continuing.');
       }
     } catch (err) {
       setError(err.message || 'Unable to check verification status.');
@@ -59,8 +68,8 @@ export function EmailVerificationGate({ email, onResend, onRefresh, onLogout }) 
           Email Verification Required
         </h1>
         <p style={{ color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0 0 1.25rem' }}>
-          Only verified couple accounts can enter this sanctuary. Please verify{' '}
-          <strong>{email || 'your authorized email'}</strong> before continuing.
+          Signed in as <strong>{email || 'your authorized email'}</strong>, but your email has not
+          been verified yet. Verification cannot be skipped.
         </p>
 
         {feedback && (
@@ -102,8 +111,15 @@ export function EmailVerificationGate({ email, onResend, onRefresh, onLogout }) 
             <RefreshCw size={16} />
             I&apos;ve Verified — Continue
           </button>
-          <button type="button" className="btn-ghost" disabled={busy} onClick={handleResend}>
-            Resend Email
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={busy || cooldownSeconds > 0}
+            onClick={handleResend}
+          >
+            {cooldownSeconds > 0
+              ? `Resend Verification Email (${cooldownSeconds}s)`
+              : 'Resend Verification Email'}
           </button>
           <button type="button" className="btn-ghost" disabled={busy} onClick={onLogout}>
             <LogOut size={16} />

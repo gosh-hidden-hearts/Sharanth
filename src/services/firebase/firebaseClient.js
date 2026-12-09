@@ -70,12 +70,16 @@ export function getFirebaseAnalytics() {
 export function formatFirebaseAuthError(error) {
   const code = error?.code || '';
   switch (code) {
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Invalid email or password for authorized couple account.';
+      return 'This authorized account has not been created in Firebase Console yet. Please add it under Authentication -> Users.';
+    case 'auth/wrong-password':
+      return 'Incorrect password. Please try again or use Forgot password.';
+    case 'auth/invalid-credential':
+      return 'Invalid credentials, or this account is not yet registered in Firebase Console.';
+    case 'auth/operation-not-allowed':
+      return 'Email/Password sign-in is not enabled in Firebase Console (Authentication -> Sign-in method).';
     case 'auth/too-many-requests':
-      return 'Too many attempts detected. Please wait a few minutes and try again.';
+      return 'Too many requests detected. Please wait a few minutes before trying again.';
     case 'auth/user-disabled':
       return 'This account has been disabled in Firebase Authentication.';
     case 'auth/network-request-failed':
@@ -106,7 +110,11 @@ export async function requestVerificationEmail() {
   if (!firebaseAuth?.currentUser) {
     throw new Error('No authenticated user session found.');
   }
-  await sendEmailVerification(firebaseAuth.currentUser);
+  try {
+    await sendEmailVerification(firebaseAuth.currentUser);
+  } catch (error) {
+    throw new Error(formatFirebaseAuthError(error));
+  }
 }
 
 export async function sendResetPasswordEmail(email) {

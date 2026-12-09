@@ -10,6 +10,7 @@ import {
   subscribeToAuthChanges,
 } from '../services/firebase/firebaseClient.js';
 import { apiRequest } from '../services/api/apiClient.js';
+import { resetSupabaseClient } from '../services/supabase/supabaseClient.js';
 import { isEmailAllowlistedClient } from '../config/appConfig.js';
 
 const AuthContext = createContext(null);
@@ -119,6 +120,7 @@ export function AuthProvider({ children }) {
           // Always clear local Firebase session even if backend is offline
         } finally {
           lastVerifiedUidRef.current = null;
+          resetSupabaseClient();
           await signOutFirebase();
           setUser(null);
           setProfile(null);

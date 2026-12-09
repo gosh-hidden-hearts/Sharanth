@@ -10,10 +10,13 @@ All `/api/*` endpoints (except `/api/health`) require:
 | Prefix | Purpose |
 | :--- | :--- |
 | `GET /api/health` | Service readiness & non-sensitive integration status |
-| `GET /api/auth/session` | Verifies token, syncs Firebase `authenticated` claim, returns profile |
+| `GET /api/db/status` | Verifies Supabase schema readiness across all 12 tables |
+| `GET /api/auth/session` | Verifies token, syncs Firebase `authenticated` claim, auto-links & returns profile |
 | `POST /api/auth/bootstrap-profile` | Links verified Firebase UID & email to partner profile row |
 | `POST /api/auth/logout` | Revokes Firebase refresh tokens & logs logout audit event |
+| `GET /api/auth/audit-logs` | Reads redacted authentication & security activity logs |
 | `GET /api/modules` | Returns enabled application modules from registry / DB |
+| `PATCH /api/modules/:id` | Enables or disables an application module in `app_modules` |
 | `GET /api/couple` | Reads & updates shared couple settings & relationship metadata |
 | `GET /api/mega/status` | Reports real MEGA connection state (never leaks credentials) |
 | `POST /api/mega/connect` | Connects / verifies backend MEGA `Storage` session |

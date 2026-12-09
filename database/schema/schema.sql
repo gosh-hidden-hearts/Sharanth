@@ -1,5 +1,6 @@
--- Canonical reference combining migrations 001, 002, and 003.
+-- Canonical reference combining migrations 001 through 004.
 -- For deployment, execute files in database/migrations/ in numeric order:
 --   1. database/migrations/001_initial_schema.sql
 --   2. database/migrations/002_rls_policies.sql
 --   3. database/migrations/003_seed_defaults.sql
+--   4. database/migrations/004_realtime_and_security_hardening.sql

@@ -6,8 +6,9 @@
 3. Do **not** enable public self-registration in your app or Google/anonymous providers unless explicitly intended.
 
 ## 2. Create Only the Two Authorized Accounts
-1. In **Authentication -> Users**, manually add the two authorized partner accounts (or run `cd backend && npm run setup:users` after configuring `backend/.env` with your service account).
-2. Ensure both email addresses are verified (the app requires `email_verified = true`).
+1. In **Firebase Console -> Authentication -> Users**, manually add the two authorized partner accounts.
+2. Ensure both users verify their email addresses (`email_verified = true` is strictly enforced and never bypassed).
+3. Optional after manual creation and verification: run `cd backend && npm run setup:users` to sync existing verified users into Supabase without creating users via Admin SDK.
 
 ## 3. Configure Frontend Environment (`.env`)
 From **Project Settings -> Your apps (Web app)**, populate:

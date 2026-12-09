@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { signMediaToken, verifyMediaToken } from '../utils/mediaToken.js';
@@ -8,6 +10,11 @@ import {
   revokeUserRefreshTokens,
   syncSupabaseAuthenticatedClaim,
 } from '../services/auth/authService.js';
+import {
+  EXPECTED_SCHEMA_TABLES,
+  setModuleEnabled,
+  verifyDatabaseSchema,
+} from '../services/database/supabaseService.js';
 import { getMegaFolderPaths } from '../config/megaConfig.js';
 import { createApp } from '../app.js';
 
@@ -190,10 +197,13 @@ describe('MEGA folder map & Express app auth protection', () => {
 
       for (const route of [
         '/api/auth/session',
+        '/api/auth/audit-logs',
+        '/api/db/status',
         '/api/mega/status',
         '/api/couple',
         '/api/quotes/daily',
         '/api/memories/highlights',
+        '/api/modules',
       ]) {
         const res = await fetch(`http://127.0.0.1:${port}${route}`);
         assert.equal(res.status, 401);
@@ -201,8 +211,65 @@ describe('MEGA folder map & Express app auth protection', () => {
 
       const logoutRes = await fetch(`http://127.0.0.1:${port}/api/auth/logout`, { method: 'POST' });
       assert.equal(logoutRes.status, 401);
+
+      const toggleRes = await fetch(`http://127.0.0.1:${port}/api/modules/quotes`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_enabled: false }),
+      });
+      assert.equal(toggleRes.status, 401);
     } finally {
       server.close();
     }
+  });
+});
+
+describe('Supabase schema readiness & SQL RLS migrations', () => {
+  it('reports unconfigured cleanly and verifies all 12 tables when ready', async () => {
+    const unconfigured = await verifyDatabaseSchema(null);
+    assert.equal(unconfigured.configured, false);
+    assert.equal(unconfigured.ready, false);
+
+    const healthyClient = {
+      from: () => ({
+        select: async () => ({ error: null }),
+      }),
+    };
+    const healthy = await verifyDatabaseSchema(healthyClient);
+    assert.equal(healthy.configured, true);
+    assert.equal(healthy.ready, true);
+    assert.equal(Object.keys(healthy.tables).length, EXPECTED_SCHEMA_TABLES.length);
+
+    const partialClient = {
+      from: (table) => ({
+        select: async () => ({ error: table === 'memories' ? { message: 'missing' } : null }),
+      }),
+    };
+    const partial = await verifyDatabaseSchema(partialClient);
+    assert.equal(partial.ready, false);
+    assert.equal(partial.tables.memories.exists, false);
+  });
+
+  it('validates setModuleEnabled throws 503 when Supabase is unconfigured', async () => {
+    await assert.rejects(() => setModuleEnabled('quotes', false, null), /awaiting configuration/i);
+  });
+
+  it('enforces RLS on every expected table across database migrations', () => {
+    const migrationsDir = path.resolve(process.cwd(), '..', 'database', 'migrations');
+    const rlsSql = fs.readFileSync(path.join(migrationsDir, '002_rls_policies.sql'), 'utf8');
+    const hardeningSql = fs.readFileSync(
+      path.join(migrationsDir, '004_realtime_and_security_hardening.sql'),
+      'utf8'
+    );
+
+    for (const table of EXPECTED_SCHEMA_TABLES) {
+      assert.match(
+        rlsSql,
+        new RegExp(`ALTER TABLE public\\.${table} ENABLE ROW LEVEL SECURITY`, 'i')
+      );
+    }
+    assert.match(rlsSql, /REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon/i);
+    assert.match(hardeningSql, /email_verified/i);
+    assert.match(hardeningSql, /supabase_realtime/i);
   });
 });

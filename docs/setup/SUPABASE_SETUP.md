@@ -14,6 +14,9 @@ Run the SQL files in order inside the Supabase SQL Editor (or via `psql` / Supab
 1. `database/migrations/001_initial_schema.sql`
 2. `database/migrations/002_rls_policies.sql`
 3. `database/migrations/003_seed_defaults.sql`
+4. `database/migrations/004_realtime_and_security_hardening.sql`
+
+To verify RLS and zero anonymous grants, execute `database/policies/verify_rls.sql` or hit the authenticated endpoint `GET /api/db/status`.
 
 ## 4. Populate Partner Profiles
 Update the seeded placeholder emails/display names in `users` and `couple_settings` (or call `POST /api/auth/bootstrap-profile` once authenticated) so each Firebase `uid` maps cleanly to `partner_1` or `partner_2`.

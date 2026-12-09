@@ -1,12 +1,7 @@
 /**
- * Local CLI script to provision or verify the two authorized couple accounts
- * in Firebase Authentication and sync Supabase partner rows.
- *
- * Never hardcode passwords in this file. Passwords are read at runtime from
- * interactive stdin or the transient SETUP_INITIAL_PASSWORD environment variable.
+ * Read-only Firebase -> Supabase sync script for manually created & verified couple accounts.
+ * Does NOT create users in Firebase and does NOT bypass email verification.
  */
-import readline from 'node:readline/promises';
-import { stdin as input, stdout as output } from 'node:process';
 import { env } from '../config/env.js';
 import { getFirebaseAdminAuth } from '../config/firebaseAdmin.js';
 import { bootstrapCoupleProfile, syncSupabaseAuthenticatedClaim } from '../services/auth/authService.js';
@@ -23,61 +18,41 @@ async function main() {
     process.exit(1);
   }
 
-  const rl = readline.createInterface({ input, output });
-  try {
-    for (let idx = 0; idx < env.allowedUserEmails.length; idx += 1) {
-      const email = env.allowedUserEmails[idx];
-      const defaultName = idx === 0 ? 'Partner One' : 'Partner Two';
-      let userRecord = null;
+  for (let idx = 0; idx < env.allowedUserEmails.length; idx += 1) {
+    const email = env.allowedUserEmails[idx];
+    const defaultName = idx === 0 ? 'Partner One' : 'Partner Two';
 
-      try {
-        userRecord = await adminAuth.getUserByEmail(email);
-        console.log(`Found existing Firebase user for ${email} (uid=${userRecord.uid})`);
-      } catch (err) {
-        if (err.code !== 'auth/user-not-found') throw err;
-        const password =
-          process.env.SETUP_INITIAL_PASSWORD ||
-          (await rl.question(`Enter initial password (>= 8 chars) for ${email}: `));
-
-        if (!password || password.length < 8) {
-          throw new Error(`Password for ${email} must be at least 8 characters.`);
-        }
-
-        const displayName =
-          (await rl.question(`Display name for ${email} [${defaultName}]: `)).trim() || defaultName;
-
-        userRecord = await adminAuth.createUser({
-          email,
-          password,
-          displayName,
-          emailVerified: true,
-        });
-        console.log(`Created verified Firebase user for ${email} (uid=${userRecord.uid})`);
+    let userRecord;
+    try {
+      userRecord = await adminAuth.getUserByEmail(email);
+    } catch (err) {
+      if (err.code === 'auth/user-not-found') {
+        console.warn(`Pending manual creation in Firebase Console: ${email}`);
+        continue;
       }
-
-      if (!userRecord.emailVerified) {
-        await adminAuth.updateUser(userRecord.uid, { emailVerified: true });
-        console.log(`Marked ${email} as emailVerified=true`);
-      }
-
-      await syncSupabaseAuthenticatedClaim(userRecord.uid, userRecord.customClaims || {}, adminAuth);
-      const synced = await bootstrapCoupleProfile({
-        uid: userRecord.uid,
-        email,
-        displayName: userRecord.displayName || defaultName,
-      });
-      console.log(
-        synced.configured
-          ? `Synced Supabase users row for ${email}`
-          : 'Supabase service_role not configured yet; skipped DB sync.'
-      );
+      throw err;
     }
-  } finally {
-    rl.close();
+
+    if (!userRecord.emailVerified) {
+      console.warn(`Account exists but email is not verified yet for ${email}; skipping sync.`);
+      continue;
+    }
+
+    await syncSupabaseAuthenticatedClaim(userRecord.uid, userRecord.customClaims || {}, adminAuth);
+    const synced = await bootstrapCoupleProfile({
+      uid: userRecord.uid,
+      email,
+      displayName: userRecord.displayName || defaultName,
+    });
+    console.log(
+      synced.configured
+        ? `Synced verified user ${email} (uid=${userRecord.uid}) to Supabase`
+        : `Verified user ${email} (uid=${userRecord.uid}) ready; Supabase service_role pending.`
+    );
   }
 }
 
 main().catch((err) => {
-  console.error('Setup failed:', err.message);
+  console.error('Sync failed:', err.message);
   process.exit(1);
 });

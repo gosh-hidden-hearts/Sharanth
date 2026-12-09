@@ -66,7 +66,7 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('Email Verification Required')).toBeTruthy();
     expect(screen.queryByText('Private Sanctuary')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /Resend Email/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Resend Verification Email/i }));
     await waitFor(() => {
       expect(mockState.resendVerificationEmail).toHaveBeenCalledTimes(1);
     });
