@@ -21,6 +21,19 @@ export function createApp() {
         if (!origin || env.corsOrigins.includes(origin)) {
           return callback(null, true);
         }
+
+        if (env.nodeEnv === 'development') {
+          try {
+            const url = new URL(origin);
+            const isPrivateLan = /^(10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168\.\d{1,3})\.\d{1,3}$/.test(url.hostname);
+            if (url.protocol === 'http:' && isPrivateLan) {
+              return callback(null, true);
+            }
+          } catch {
+            // Fall through to the CORS rejection below.
+          }
+        }
+
         return callback(new Error('Origin not permitted by CORS policy.'));
       },
       credentials: true,

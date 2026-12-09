@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "618961057830",
+    "project_id": "sharanth",
+    "storage_bucket": "sharanth.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:618961057830:android:3c56b5641fb6a56a2e0ee7",
+        "android_client_info": {
+          "package_name": "com.sharanth.us"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "618961057830-3se1g4d5g8ueuvreqjopkvc8hgt3kek8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC77oMaoKeVa-uAtaRcadfOsKuXLlAPQMo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "618961057830-3se1g4d5g8ueuvreqjopkvc8hgt3kek8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
