@@ -29,9 +29,10 @@ describe('moduleRegistry', () => {
 });
 
 describe('isEmailAllowlistedClient', () => {
-  it('matches default placeholder emails case-insensitively and rejects outsiders', () => {
-    expect(isEmailAllowlistedClient('PARTNER1@EXAMPLE.COM')).toBe(true);
-    expect(isEmailAllowlistedClient('stranger@example.com')).toBe(false);
-    expect(isEmailAllowlistedClient('')).toBe(false);
+  it('matches allowlisted emails case-insensitively and rejects outsiders', () => {
+    const allowlist = ['partner1@example.com', 'partner2@example.com'];
+    expect(isEmailAllowlistedClient('PARTNER1@EXAMPLE.COM', allowlist)).toBe(true);
+    expect(isEmailAllowlistedClient('stranger@example.com', allowlist)).toBe(false);
+    expect(isEmailAllowlistedClient('', allowlist)).toBe(false);
   });
 });

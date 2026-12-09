@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useBackendHealth } from '../hooks/useBackendHealth.js';
 import { appConfig } from '../config/appConfig.js';
 
 export default function LoginPage() {
-  const { user, login, authError, isFirebaseConfigured } = useAuth();
+  const { user, login, sendPasswordReset, authError, isFirebaseConfigured } = useAuth();
   const backendHealth = useBackendHealth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   if (user) {
     return <Navigate to="/" replace />;
@@ -20,11 +22,30 @@ export default function LoginPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+    setNotice('');
     setSubmitting(true);
     try {
       await login(email, password);
     } catch (err) {
       setError(err.message || 'Unable to sign in.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handlePasswordReset() {
+    setError('');
+    setNotice('');
+    if (!email.trim()) {
+      setError('Enter your authorized email above first to request a password reset.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await sendPasswordReset(email);
+      setNotice('If this authorized email exists in Firebase, a password reset link has been sent.');
+    } catch (err) {
+      setError(err.message || 'Unable to send password reset email.');
     } finally {
       setSubmitting(false);
     }
@@ -80,6 +101,23 @@ export default function LoginPage() {
           </div>
         )}
 
+        {notice && (
+          <div
+            role="status"
+            style={{
+              marginBottom: '1rem',
+              padding: '0.8rem 1rem',
+              borderRadius: 'var(--radius-sm)',
+              background: 'rgba(91, 228, 168, 0.1)',
+              border: '1px solid rgba(91, 228, 168, 0.35)',
+              color: 'var(--status-success)',
+              fontSize: '0.86rem',
+            }}
+          >
+            {notice}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
           <label style={{ display: 'grid', gap: '0.42rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
             Authorized Email
@@ -89,7 +127,7 @@ export default function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="partner1@example.com"
+              placeholder="partner@example.com"
               style={{
                 minHeight: 46,
                 padding: '0.78rem 0.95rem',
@@ -103,27 +141,58 @@ export default function LoginPage() {
 
           <label style={{ display: 'grid', gap: '0.42rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
             Password
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              style={{
-                minHeight: 46,
-                padding: '0.78rem 0.95rem',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-glass)',
-                background: 'rgba(8, 4, 15, 0.76)',
-                color: 'var(--text-primary)',
-              }}
-            />
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                style={{
+                  width: '100%',
+                  minHeight: 46,
+                  padding: '0.78rem 2.8rem 0.78rem 0.95rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-glass)',
+                  background: 'rgba(8, 4, 15, 0.76)',
+                  color: 'var(--text-primary)',
+                }}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((prev) => !prev)}
+                style={{
+                  position: 'absolute',
+                  right: '0.5rem',
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: '0.35rem',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </label>
 
           <button type="submit" className="btn-primary" disabled={submitting || !isFirebaseConfigured}>
             <Lock size={16} />
             {submitting ? 'Verifying Credentials...' : 'Enter Private Universe'}
+          </button>
+
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={submitting || !isFirebaseConfigured}
+            onClick={handlePasswordReset}
+            style={{ fontSize: '0.82rem', minHeight: 38 }}
+          >
+            Forgot password?
           </button>
         </form>
 

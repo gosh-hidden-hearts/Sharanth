@@ -2,10 +2,11 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAnalytics, isSupported as isAnalyticsSupported } from 'firebase/analytics';
 import {
   getAuth,
-  onAuthStateChanged,
+  onIdTokenChanged,
   signInWithEmailAndPassword,
   signOut,
   sendEmailVerification,
+  sendPasswordResetEmail,
   setPersistence,
   browserLocalPersistence,
 } from 'firebase/auth';
@@ -61,16 +62,39 @@ if (isFirebaseConfigured()) {
 
 export const firebaseApp = appInstance;
 export const firebaseAuth = authInstance;
+
 export function getFirebaseAnalytics() {
   return analyticsInstance;
+}
+
+export function formatFirebaseAuthError(error) {
+  const code = error?.code || '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email or password for authorized couple account.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts detected. Please wait a few minutes and try again.';
+    case 'auth/user-disabled':
+      return 'This account has been disabled in Firebase Authentication.';
+    case 'auth/network-request-failed':
+      return 'Network error communicating with Firebase Authentication.';
+    default:
+      return error?.message || 'Authentication failed. Please try again.';
+  }
 }
 
 export async function signInWithEmailPassword(email, password) {
   if (!firebaseAuth) {
     throw new Error('Firebase Authentication is awaiting environment configuration.');
   }
-  const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
-  return credential.user;
+  try {
+    const credential = await signInWithEmailAndPassword(firebaseAuth, email, password);
+    return credential.user;
+  } catch (error) {
+    throw new Error(formatFirebaseAuthError(error));
+  }
 }
 
 export async function signOutFirebase() {
@@ -85,6 +109,24 @@ export async function requestVerificationEmail() {
   await sendEmailVerification(firebaseAuth.currentUser);
 }
 
+export async function sendResetPasswordEmail(email) {
+  if (!firebaseAuth) {
+    throw new Error('Firebase Authentication is awaiting environment configuration.');
+  }
+  try {
+    await sendPasswordResetEmail(firebaseAuth, email);
+  } catch (error) {
+    throw new Error(formatFirebaseAuthError(error));
+  }
+}
+
+export async function reloadCurrentUser() {
+  if (!firebaseAuth?.currentUser) return null;
+  await firebaseAuth.currentUser.reload();
+  await firebaseAuth.currentUser.getIdToken(true);
+  return firebaseAuth.currentUser;
+}
+
 export async function getFirebaseIdToken(forceRefresh = false) {
   if (!firebaseAuth?.currentUser) return null;
   return firebaseAuth.currentUser.getIdToken(forceRefresh);
@@ -95,5 +137,5 @@ export function subscribeToAuthChanges(callback) {
     callback(null);
     return () => {};
   }
-  return onAuthStateChanged(firebaseAuth, callback);
+  return onIdTokenChanged(firebaseAuth, callback);
 }

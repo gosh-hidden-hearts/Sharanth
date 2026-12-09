@@ -13,7 +13,8 @@ export const appConfig = {
   },
 };
 
-export function isEmailAllowlistedClient(email) {
+export function isEmailAllowlistedClient(email, allowedList = appConfig.allowedEmails) {
   if (!email) return false;
-  return appConfig.allowedEmails.includes(String(email).trim().toLowerCase());
+  const normalized = String(email).trim().toLowerCase();
+  return Array.isArray(allowedList) && allowedList.includes(normalized);
 }

@@ -1,7 +1,9 @@
 import { Router } from 'express';
-import { getSession } from '../controllers/authController.js';
+import { bootstrapProfile, getSession, logoutSession } from '../controllers/authController.js';
 
 const router = Router();
 router.get('/session', getSession);
+router.post('/bootstrap-profile', bootstrapProfile);
+router.post('/logout', logoutSession);
 
 export default router;

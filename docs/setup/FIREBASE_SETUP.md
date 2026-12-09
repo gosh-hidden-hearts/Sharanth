@@ -6,7 +6,7 @@
 3. Do **not** enable public self-registration in your app or Google/anonymous providers unless explicitly intended.
 
 ## 2. Create Only the Two Authorized Accounts
-1. In **Authentication -> Users**, manually add the two authorized partner accounts.
+1. In **Authentication -> Users**, manually add the two authorized partner accounts (or run `cd backend && npm run setup:users` after configuring `backend/.env` with your service account).
 2. Ensure both email addresses are verified (the app requires `email_verified = true`).
 
 ## 3. Configure Frontend Environment (`.env`)

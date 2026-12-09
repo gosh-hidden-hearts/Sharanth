@@ -11,6 +11,8 @@ All `/api/*` endpoints (except `/api/health`) require:
 | :--- | :--- |
 | `GET /api/health` | Service readiness & non-sensitive integration status |
 | `GET /api/auth/session` | Verifies token, syncs Firebase `authenticated` claim, returns profile |
+| `POST /api/auth/bootstrap-profile` | Links verified Firebase UID & email to partner profile row |
+| `POST /api/auth/logout` | Revokes Firebase refresh tokens & logs logout audit event |
 | `GET /api/modules` | Returns enabled application modules from registry / DB |
 | `GET /api/couple` | Reads & updates shared couple settings & relationship metadata |
 | `GET /api/mega/status` | Reports real MEGA connection state (never leaks credentials) |
