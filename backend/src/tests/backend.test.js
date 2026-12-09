@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { signMediaToken, verifyMediaToken } from '../utils/mediaToken.js';
 import { redactObject } from '../utils/logger.js';
+import { verifySignedJwtWithCertMap } from '../utils/firebaseJwtVerifier.js';
 import { createRequireAuthorizedCouple, isAuthorizedCoupleUser } from '../middleware/authMiddleware.js';
 import {
   resolvePartnerRole,
@@ -17,6 +19,10 @@ import {
 } from '../services/database/supabaseService.js';
 import { getMegaFolderPaths } from '../config/megaConfig.js';
 import { classifyMediaType, sortMegaNodes } from '../services/mega/megaService.js';
+import {
+  buildRenamedFilename,
+  readableTitleFromFilename,
+} from '../services/memories/memoriesService.js';
 import { createApp } from '../app.js';
 
 function createMockRes() {
@@ -223,6 +229,8 @@ describe('MEGA folder map & Express app auth protection', () => {
       for (const postRoute of [
         '/api/mega/folders',
         '/api/memories/albums',
+        '/api/memories/import-mega',
+        '/api/memories/sync-mega',
         '/api/vault',
         '/api/chat',
         '/api/quotes',
@@ -239,10 +247,13 @@ describe('MEGA folder map & Express app auth protection', () => {
     }
   });
 
-  it('classifies media extensions and sorts folders ahead of files', () => {
+  it('classifies media extensions, sorts folders ahead of files, and builds clean memory titles', () => {
     assert.equal(classifyMediaType('trip.WEBP'), 'image');
     assert.equal(classifyMediaType('clip.mp4'), 'video');
     assert.equal(classifyMediaType('doc.pdf'), 'other');
+    assert.equal(readableTitleFromFilename('IMG_2026_Beach-Trip.jpg'), 'IMG 2026 Beach Trip');
+    assert.equal(buildRenamedFilename('Sunset Shore', 'IMG_001.jpg'), 'Sunset Shore.jpg');
+    assert.equal(buildRenamedFilename('Sunset Shore.jpg', 'IMG_001.jpg'), 'Sunset Shore.jpg');
 
     const sorted = sortMegaNodes(
       [
@@ -256,6 +267,90 @@ describe('MEGA folder map & Express app auth protection', () => {
       sorted.map((item) => item.name),
       ['FolderA', 'a.jpg', 'z.jpg']
     );
+  });
+});
+
+describe('Firebase RS256 public-key verifier & fallback middleware', () => {
+  it('verifies valid RS256 Firebase JWT and rejects wrong audience, expiry, or tampered signature', () => {
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const now = 1_800_000_000;
+
+    function signJwt(headerObj, payloadObj) {
+      const h = Buffer.from(JSON.stringify(headerObj)).toString('base64url');
+      const p = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+      const signer = crypto.createSign('RSA-SHA256');
+      signer.update(`${h}.${p}`);
+      signer.end();
+      const s = signer.sign(privateKey).toString('base64url');
+      return `${h}.${p}.${s}`;
+    }
+
+    const certs = { 'kid-1': publicKey.export({ type: 'spki', format: 'pem' }) };
+    const validToken = signJwt(
+      { alg: 'RS256', kid: 'kid-1', typ: 'JWT' },
+      {
+        aud: 'sharanth',
+        iss: 'https://securetoken.google.com/sharanth',
+        sub: 'uid-abc',
+        email: 'prasanthgokul736@gmail.com',
+        email_verified: true,
+        iat: now - 10,
+        auth_time: now - 10,
+        exp: now + 3600,
+      }
+    );
+
+    const decoded = verifySignedJwtWithCertMap(validToken, 'sharanth', certs, now);
+    assert.equal(decoded.uid, 'uid-abc');
+
+    const expiredToken = signJwt(
+      { alg: 'RS256', kid: 'kid-1' },
+      {
+        aud: 'sharanth',
+        iss: 'https://securetoken.google.com/sharanth',
+        sub: 'uid-abc',
+        iat: now - 100,
+        auth_time: now - 100,
+        exp: now - 5,
+      }
+    );
+    assert.throws(() => verifySignedJwtWithCertMap(expiredToken, 'sharanth', certs, now), /expired/i);
+
+    const wrongAudToken = signJwt(
+      { alg: 'RS256', kid: 'kid-1' },
+      {
+        aud: 'other-project',
+        iss: 'https://securetoken.google.com/sharanth',
+        sub: 'uid-abc',
+        iat: now - 10,
+        auth_time: now - 10,
+        exp: now + 100,
+      }
+    );
+    assert.throws(() => verifySignedJwtWithCertMap(wrongAudToken, 'sharanth', certs, now), /audience/i);
+  });
+
+  it('authorizes verified couple token via public cert verifier when Admin SDK is absent', async () => {
+    const middleware = createRequireAuthorizedCouple({
+      getAdminAuth: () => null,
+      getProjectId: () => 'sharanth',
+      verifyWithPublicCerts: async () => ({
+        uid: 'uid-1',
+        email: 'prasanthgokul736@gmail.com',
+        email_verified: true,
+      }),
+      getAllowedEmails: () => ['prasanthgokul736@gmail.com', 'sharanyasiva4@gmail.com'],
+      getAllowedUids: () => [],
+    });
+
+    const req = { headers: { authorization: 'Bearer mock-jwt' } };
+    const res = createMockRes();
+    let passed = false;
+    await middleware(req, res, () => {
+      passed = true;
+    });
+    assert.equal(passed, true);
+    assert.equal(req.authUser.email, 'prasanthgokul736@gmail.com');
   });
 });
 

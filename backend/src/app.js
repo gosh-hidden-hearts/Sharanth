@@ -10,10 +10,19 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
   app.use(
     cors({
-      origin: env.corsOrigin,
+      origin(origin, callback) {
+        if (!origin || env.corsOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error('Origin not permitted by CORS policy.'));
+      },
       credentials: true,
     })
   );
@@ -21,6 +30,7 @@ export function createApp() {
     rateLimit({
       windowMs: env.rateLimitWindowMs,
       max: env.rateLimitMaxRequests,
+      skip: (req) => req.path.startsWith('/api/mega/stream/'),
       standardHeaders: true,
       legacyHeaders: false,
     })

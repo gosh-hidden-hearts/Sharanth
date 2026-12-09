@@ -12,11 +12,16 @@ function parseCsvList(value, { lowercase = false, maxItems = Infinity } = {}) {
 }
 
 const fallbackSecret = crypto.randomBytes(32).toString('hex');
+const configuredCors = parseCsvList(process.env.CORS_ORIGIN || 'http://localhost:5173');
+const devCorsExtras =
+  (process.env.NODE_ENV || 'development') === 'development'
+    ? ['http://localhost:5173', 'http://127.0.0.1:5173']
+    : [];
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 4000),
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  corsOrigins: Array.from(new Set([...configuredCors, ...devCorsExtras])),
   allowedUserEmails: parseCsvList(process.env.ALLOWED_USER_EMAILS, { lowercase: true, maxItems: 2 }),
   allowedUserUids: parseCsvList(process.env.ALLOWED_USER_UIDS, { maxItems: 2 }),
   mediaTokenSecret: process.env.MEDIA_TOKEN_SECRET || fallbackSecret,

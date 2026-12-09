@@ -1,5 +1,6 @@
 import { getFirebaseAdminAuth } from '../config/firebaseAdmin.js';
 import { env } from '../config/env.js';
+import { verifyFirebaseIdTokenWithPublicCerts } from '../utils/firebaseJwtVerifier.js';
 
 export function isAuthorizedCoupleUser(
   decodedToken,
@@ -24,6 +25,8 @@ export function isAuthorizedCoupleUser(
 
 export function createRequireAuthorizedCouple({
   getAdminAuth = getFirebaseAdminAuth,
+  verifyWithPublicCerts = verifyFirebaseIdTokenWithPublicCerts,
+  getProjectId = () => env.firebase.projectId,
   getAllowedEmails = () => env.allowedUserEmails,
   getAllowedUids = () => env.allowedUserUids,
 } = {}) {
@@ -37,13 +40,19 @@ export function createRequireAuthorizedCouple({
       }
 
       const adminAuth = getAdminAuth();
-      if (!adminAuth) {
-        return res.status(503).json({
-          error: 'Firebase Admin SDK is awaiting backend environment configuration.',
-        });
+      let decoded;
+      if (adminAuth) {
+        decoded = await adminAuth.verifyIdToken(token, true);
+      } else {
+        const projectId = getProjectId();
+        if (!projectId || projectId.includes('your-project-id')) {
+          return res.status(503).json({
+            error: 'Firebase Authentication is awaiting backend FIREBASE_PROJECT_ID configuration.',
+          });
+        }
+        decoded = await verifyWithPublicCerts(token, projectId);
       }
 
-      const decoded = await adminAuth.verifyIdToken(token, true);
       if (!isAuthorizedCoupleUser(decoded, getAllowedEmails(), getAllowedUids())) {
         return res.status(403).json({
           error: 'Access denied. Only verified allowlisted couple accounts are permitted.',

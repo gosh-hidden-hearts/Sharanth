@@ -85,7 +85,16 @@ export async function listMegaFiles(req, res, next) {
   try {
     const query = listQuerySchema.parse(req.query);
     const result = await megaService.listFiles(query);
-    res.json(result);
+    const uid = req.authUser?.uid || 'anon';
+    const items = (result.items || []).map((item) => {
+      if (item.directory) return item;
+      const token = signMediaToken({ uid, nodeId: item.nodeId });
+      return {
+        ...item,
+        streamPath: `/api/mega/stream/${encodeURIComponent(item.nodeId)}?token=${encodeURIComponent(token)}`,
+      };
+    });
+    res.json({ ...result, items });
   } catch (error) {
     next(error);
   }

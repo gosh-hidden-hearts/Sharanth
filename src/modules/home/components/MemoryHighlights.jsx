@@ -1,30 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, Cloud, Film, Images, Sparkles } from 'lucide-react';
-import { megaApi } from '../../../services/mega/megaApi.js';
-import { appConfig } from '../../../config/appConfig.js';
-
-function resolveMediaUrl(streamPath) {
-  if (!streamPath) return '';
-  const apiOrigin = appConfig.apiBaseUrl.replace(/\/api\/?$/, '');
-  return `${apiOrigin}${streamPath}`;
-}
+import { buildMediaStreamUrl, megaApi } from '../../../services/mega/megaApi.js';
 
 export function MemoryHighlights({ highlights = [], megaStatus = null }) {
   const [previewUrls, setPreviewUrls] = useState({});
 
   useEffect(() => {
     let active = true;
-    const filesToResolve = highlights
+    const filesNeedingTokens = highlights
       .map((item) => item.memory_files?.[0])
-      .filter((file) => file?.mega_node_id && file.media_type === 'image');
+      .filter((file) => file?.mega_node_id && file.media_type === 'image' && !file.streamPath);
 
-    if (filesToResolve.length === 0) return () => {};
+    if (filesNeedingTokens.length === 0) return () => {};
 
     Promise.allSettled(
-      filesToResolve.map(async (file) => {
+      filesNeedingTokens.map(async (file) => {
         const res = await megaApi.getStreamToken(file.mega_node_id);
-        return [file.mega_node_id, resolveMediaUrl(res.streamPath)];
+        return [file.mega_node_id, buildMediaStreamUrl(res.streamPath, { preview: true })];
       })
     ).then((results) => {
       if (!active) return;
@@ -80,7 +73,13 @@ export function MemoryHighlights({ highlights = [], megaStatus = null }) {
         <div className="highlights-grid">
           {highlights.map((memory) => {
             const leadFile = memory.memory_files?.[0];
-            const imageSrc = leadFile ? previewUrls[leadFile.mega_node_id] : '';
+            const imageSrc =
+              leadFile?.media_type === 'image'
+                ? leadFile.streamPath
+                  ? buildMediaStreamUrl(leadFile.streamPath, { preview: true })
+                  : previewUrls[leadFile.mega_node_id] || ''
+                : '';
+
             return (
               <Link
                 key={memory.id}

@@ -14,6 +14,9 @@ export const memoriesService = {
     return apiRequest(`/memories${qs ? `?${qs}` : ''}`);
   },
   uploadMemory: (formData) => apiRequest('/memories', { method: 'POST', body: formData }),
+  importMegaMemory: (payload) =>
+    apiRequest('/memories/import-mega', { method: 'POST', body: payload }),
+  syncAllMega: () => apiRequest('/memories/sync-mega', { method: 'POST' }),
   updateMemory: (id, payload) =>
     apiRequest(`/memories/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload }),
   deleteMemory: (id, deleteMega = false) =>

@@ -64,20 +64,55 @@ vi.mock('./memories/services/memoriesService.js', () => ({
     }),
     listMemories: vi.fn().mockResolvedValue({
       configured: true,
+      supabaseConfigured: true,
+      megaConnected: true,
+      total: 2,
+      page: 1,
+      limit: 24,
+      unsavedMegaCount: 1,
       items: [
         {
           id: 'mem-1',
+          source: 'supabase',
+          isSaved: true,
           title: 'First Coffee',
           caption: 'Warm rain outside.',
           memory_date: '2026-02-14',
           is_favorite: true,
           memory_albums: { name: 'Our First Memories' },
-          memory_files: [{ mega_node_id: 'n1', media_type: 'image', file_name: 'coffee.jpg' }],
+          memory_files: [
+            {
+              mega_node_id: 'n1',
+              media_type: 'image',
+              file_name: 'coffee.jpg',
+              streamPath: '/api/mega/stream/n1?token=abc',
+            },
+          ],
+        },
+        {
+          id: 'mega:n2',
+          source: 'mega',
+          isSaved: false,
+          title: 'Sunset Beach',
+          caption: '',
+          memory_date: '2026-03-01',
+          is_favorite: false,
+          memory_albums: null,
+          memory_files: [
+            {
+              mega_node_id: 'n2',
+              media_type: 'image',
+              file_name: 'sunset_beach.jpg',
+              streamPath: '/api/mega/stream/n2?token=def',
+            },
+          ],
         },
       ],
     }),
     createAlbum: vi.fn(),
     uploadMemory: vi.fn(),
+    importMegaMemory: vi.fn().mockResolvedValue({}),
+    syncAllMega: vi.fn().mockResolvedValue({ importedCount: 1 }),
     updateMemory: vi.fn(),
     deleteMemory: vi.fn(),
   },
@@ -162,7 +197,7 @@ describe('Phases 6-10 interactive module UIs', () => {
     expect(screen.getByRole('button', { name: /Upload to MEGA/i })).toBeTruthy();
   });
 
-  it('renders Memories gallery, categories, and switches to Timeline view', async () => {
+  it('renders Memories gallery with live MEGA media, categories, edit modal, and Timeline view', async () => {
     render(
       <MemoryRouter>
         <MemoriesModule />
@@ -170,7 +205,13 @@ describe('Phases 6-10 interactive module UIs', () => {
     );
 
     expect(await screen.findByText('First Coffee')).toBeTruthy();
+    expect(screen.getByText('Sunset Beach')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Our First Memories' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Save \/ Edit/i }));
+    expect(await screen.findByText('Save & Edit MEGA Memory')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
     fireEvent.click(screen.getByRole('button', { name: /Timeline/i }));
     expect(screen.getByText(/Warm rain outside\./)).toBeTruthy();
   });

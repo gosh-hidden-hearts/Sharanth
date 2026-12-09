@@ -6,8 +6,9 @@ import { logger } from '../../utils/logger.js';
 
 const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'avif']);
 const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'webm', 'mkv', 'm4v', 'avi']);
-const MAX_THUMBNAIL_CACHE_ITEMS = 40;
+const MAX_THUMBNAIL_CACHE_ITEMS = 120;
 const MAX_THUMBNAIL_SOURCE_BYTES = 18 * 1024 * 1024;
+const MAX_CONCURRENT_PREVIEWS = 5;
 
 function maskEmail(email = '') {
   const [local = '', domain = ''] = email.split('@');
@@ -33,6 +34,9 @@ function buildNodePath(node) {
 }
 
 function serializeNode(node) {
+  const fullPath = buildNodePath(node);
+  const lastSlash = fullPath.lastIndexOf('/');
+  const folderPath = lastSlash > 0 ? fullPath.slice(1, lastSlash) : '';
   return {
     nodeId: node.nodeId,
     name: node.name || 'Unnamed',
@@ -40,7 +44,8 @@ function serializeNode(node) {
     directory: Boolean(node.directory),
     timestamp: node.timestamp ? new Date(node.timestamp * 1000).toISOString() : null,
     mediaType: node.directory ? 'folder' : classifyMediaType(node.name),
-    path: buildNodePath(node),
+    path: fullPath,
+    folderPath,
   };
 }
 
@@ -74,6 +79,8 @@ class MegaCloudService {
     this.accountQuota = null;
     this.connectPromise = null;
     this.thumbnailCache = new Map();
+    this.activePreviewJobs = 0;
+    this.previewQueue = [];
   }
 
   getStatus() {
@@ -246,6 +253,47 @@ class MegaCloudService {
     };
   }
 
+  /**
+   * Walks storage.root recursively (explicitly excluding Rubbish Bin / storage.trash)
+   * and returns all matching active media items (photos/videos).
+   */
+  async listAllMediaRecursive({ type = 'media', search = '', sort = 'date_desc', folderPath = '' } = {}) {
+    const storage = await this.ensureConnected();
+    let startNode = storage.root;
+
+    if (folderPath && folderPath !== '/') {
+      const found = await this.findFolder(folderPath);
+      if (!found) return [];
+      startNode = found;
+    }
+
+    const results = [];
+    const stack = [...(startNode.children || [])];
+    const searchLower = search.trim().toLowerCase();
+
+    while (stack.length > 0) {
+      const node = stack.pop();
+      if (!node) continue;
+      if (node.directory) {
+        if (Array.isArray(node.children) && node.children.length > 0) {
+          stack.push(...node.children);
+        }
+        continue;
+      }
+
+      const serialized = serializeNode(node);
+      const isMedia = serialized.mediaType === 'image' || serialized.mediaType === 'video';
+      if (type === 'media' && !isMedia) continue;
+      if (type === 'image' && serialized.mediaType !== 'image') continue;
+      if (type === 'video' && serialized.mediaType !== 'video') continue;
+      if (searchLower && !serialized.name.toLowerCase().includes(searchLower)) continue;
+
+      results.push(serialized);
+    }
+
+    return sortMegaNodes(results, sort);
+  }
+
   async generateImageAttributes(buffer, mimeType) {
     if (!mimeType?.startsWith('image/')) return {};
     try {
@@ -279,6 +327,29 @@ class MegaCloudService {
     return storage.files?.[nodeId] || null;
   }
 
+  runWithPreviewLimit(fn) {
+    return new Promise((resolve, reject) => {
+      const execute = async () => {
+        this.activePreviewJobs += 1;
+        try {
+          resolve(await fn());
+        } catch (err) {
+          reject(err);
+        } finally {
+          this.activePreviewJobs -= 1;
+          const next = this.previewQueue.shift();
+          if (next) next();
+        }
+      };
+
+      if (this.activePreviewJobs < MAX_CONCURRENT_PREVIEWS) {
+        execute();
+      } else {
+        this.previewQueue.push(execute);
+      }
+    });
+  }
+
   async getPreviewBuffer(nodeId) {
     if (this.thumbnailCache.has(nodeId)) {
       const cached = this.thumbnailCache.get(nodeId);
@@ -287,27 +358,33 @@ class MegaCloudService {
       return cached;
     }
 
-    const node = await this.getNodeById(nodeId);
-    if (!node || node.directory || classifyMediaType(node.name) !== 'image') {
-      return null;
-    }
-    if ((node.size || 0) > MAX_THUMBNAIL_SOURCE_BYTES) {
-      return null;
-    }
+    return this.runWithPreviewLimit(async () => {
+      if (this.thumbnailCache.has(nodeId)) {
+        return this.thumbnailCache.get(nodeId);
+      }
 
-    const rawBuffer = await node.downloadBuffer();
-    const previewBuffer = await sharp(rawBuffer)
-      .rotate()
-      .resize(420, 420, { fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 78 })
-      .toBuffer();
+      const node = await this.getNodeById(nodeId);
+      if (!node || node.directory || classifyMediaType(node.name) !== 'image') {
+        return null;
+      }
+      if ((node.size || 0) > MAX_THUMBNAIL_SOURCE_BYTES) {
+        return null;
+      }
 
-    if (this.thumbnailCache.size >= MAX_THUMBNAIL_CACHE_ITEMS) {
-      const oldestKey = this.thumbnailCache.keys().next().value;
-      if (oldestKey) this.thumbnailCache.delete(oldestKey);
-    }
-    this.thumbnailCache.set(nodeId, previewBuffer);
-    return previewBuffer;
+      const rawBuffer = await node.downloadBuffer();
+      const previewBuffer = await sharp(rawBuffer)
+        .rotate()
+        .resize(420, 420, { fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 78 })
+        .toBuffer();
+
+      if (this.thumbnailCache.size >= MAX_THUMBNAIL_CACHE_ITEMS) {
+        const oldestKey = this.thumbnailCache.keys().next().value;
+        if (oldestKey) this.thumbnailCache.delete(oldestKey);
+      }
+      this.thumbnailCache.set(nodeId, previewBuffer);
+      return previewBuffer;
+    });
   }
 
   async renameNode(nodeId, newName) {

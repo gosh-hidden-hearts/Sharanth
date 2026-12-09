@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Calendar, Download, Heart, MapPin, Trash2, X } from 'lucide-react';
+import { Calendar, Download, Edit3, Heart, MapPin, Save, Trash2, X } from 'lucide-react';
 
 export function MemoryViewerModal({
   memory,
   streamUrl,
   downloadUrl,
+  supabaseConfigured = true,
   onClose,
+  onEdit,
   onToggleFavorite,
   onDelete,
 }) {
@@ -16,11 +18,12 @@ export function MemoryViewerModal({
   if (!memory) return null;
 
   const leadFile = memory.memory_files?.[0];
+  const isUnsavedMega = memory.isSaved === false;
 
   async function handleConfirmDelete() {
     setBusy(true);
     try {
-      await onDelete(memory.id, deleteMega);
+      await onDelete(memory, isUnsavedMega || deleteMega);
       onClose();
     } finally {
       setBusy(false);
@@ -38,6 +41,7 @@ export function MemoryViewerModal({
                 <Calendar size={13} /> {memory.memory_date}
               </span>
               {memory.memory_albums?.name && <span className="pill-badge">{memory.memory_albums.name}</span>}
+              {isUnsavedMega && <span className="pill-badge">MEGA Cloud Media</span>}
               {memory.location && (
                 <span>
                   <MapPin size={13} /> {memory.location}
@@ -71,15 +75,25 @@ export function MemoryViewerModal({
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button
               type="button"
-              className="btn-ghost"
-              onClick={() => onToggleFavorite(memory)}
-              style={{ color: memory.is_favorite ? 'var(--accent-pink)' : undefined }}
+              className="btn-primary"
+              onClick={() => onEdit(memory)}
             >
-              <Heart size={16} fill={memory.is_favorite ? 'currentColor' : 'none'} />
-              {memory.is_favorite ? 'Favourited' : 'Favourite'}
+              {isUnsavedMega && supabaseConfigured ? <Save size={16} /> : <Edit3 size={16} />}
+              {isUnsavedMega && supabaseConfigured ? 'Save & Edit Details' : 'Edit'}
             </button>
+            {supabaseConfigured && !isUnsavedMega && (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => onToggleFavorite(memory)}
+                style={{ color: memory.is_favorite ? 'var(--accent-pink)' : undefined }}
+              >
+                <Heart size={16} fill={memory.is_favorite ? 'currentColor' : 'none'} />
+                {memory.is_favorite ? 'Favourited' : 'Favourite'}
+              </button>
+            )}
             {downloadUrl && (
-              <a href={downloadUrl} download={leadFile?.file_name || 'memory'} className="btn-primary">
+              <a href={downloadUrl} download={leadFile?.file_name || 'memory'} className="btn-ghost">
                 <Download size={16} />
                 Download
               </a>
@@ -94,18 +108,20 @@ export function MemoryViewerModal({
               style={{ color: 'var(--status-danger)' }}
             >
               <Trash2 size={16} />
-              Delete Memory
+              Delete
             </button>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem' }}>
-                <input
-                  type="checkbox"
-                  checked={deleteMega}
-                  onChange={(e) => setDeleteMega(e.target.checked)}
-                />
-                Also trash file in MEGA
-              </label>
+              {!isUnsavedMega && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={deleteMega}
+                    onChange={(e) => setDeleteMega(e.target.checked)}
+                  />
+                  Also trash file in MEGA
+                </label>
+              )}
               <button
                 type="button"
                 className="btn-ghost"
@@ -113,7 +129,7 @@ export function MemoryViewerModal({
                 onClick={handleConfirmDelete}
                 style={{ color: 'var(--status-danger)' }}
               >
-                Confirm Delete
+                {isUnsavedMega ? 'Move MEGA File to Bin' : 'Confirm Delete'}
               </button>
               <button type="button" className="btn-ghost" onClick={() => setConfirmDelete(false)}>
                 Cancel
