@@ -76,6 +76,9 @@ export function formatFirebaseAuthError(error) {
       return 'Incorrect password. Please try again or use Forgot password.';
     case 'auth/invalid-credential':
       return 'Incorrect email or password, or this account is not registered yet.';
+    case 'auth/invalid-email':
+    case 'auth/missing-email':
+      return 'Please enter a valid authorized email address.';
     case 'auth/operation-not-allowed':
       return 'Email/Password sign-in is currently disabled.';
     case 'auth/too-many-requests':

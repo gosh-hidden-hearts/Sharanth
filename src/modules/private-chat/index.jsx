@@ -3,6 +3,7 @@ import { Check, CheckCheck, Download, MessageCircleHeart, Paperclip, Send, Trash
 import { getSupabaseClient, subscribeToCoupleTable } from '../../services/supabase/supabaseClient.js';
 import { buildMediaStreamUrl, megaApi } from '../../services/mega/megaApi.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { appConfig } from '../../config/appConfig.js';
 import { privateChatService } from './services/privateChatService.js';
 import './styles/privateChat.css';
 
@@ -47,6 +48,12 @@ export default function PrivateChatModule() {
   }, []);
 
   const loadMessages = useCallback(async () => {
+    if (!appConfig.isBackendConfigured) {
+      setConfigured(false);
+      setLoading(false);
+      return;
+    }
+
     setError('');
     try {
       const res = await privateChatService.listMessages(80);
@@ -62,6 +69,7 @@ export default function PrivateChatModule() {
         await Promise.allSettled(unread.map((m) => privateChatService.markRead(m.id)));
       }
     } catch (err) {
+      setConfigured(false);
       setError(err.message || 'Unable to load Private Chat.');
     } finally {
       setLoading(false);

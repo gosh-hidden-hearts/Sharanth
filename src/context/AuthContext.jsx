@@ -11,7 +11,7 @@ import {
 } from '../services/firebase/firebaseClient.js';
 import { apiRequest } from '../services/api/apiClient.js';
 import { resetSupabaseClient } from '../services/supabase/supabaseClient.js';
-import { isEmailAllowlistedClient } from '../config/appConfig.js';
+import { appConfig, isEmailAllowlistedClient } from '../config/appConfig.js';
 
 const AuthContext = createContext(null);
 
@@ -28,6 +28,11 @@ export function AuthProvider({ children }) {
   const syncBackendSession = useCallback(async (firebaseUser) => {
     if (!firebaseUser?.emailVerified) {
       setBackendStatus('idle');
+      return;
+    }
+
+    if (!appConfig.isBackendConfigured) {
+      setBackendStatus('backend-unconfigured');
       return;
     }
 
@@ -113,7 +118,7 @@ export function AuthProvider({ children }) {
       },
       async logout() {
         try {
-          if (user) {
+          if (user && appConfig.isBackendConfigured) {
             await apiRequest('/auth/logout', { method: 'POST' });
           }
         } catch {
@@ -130,7 +135,12 @@ export function AuthProvider({ children }) {
       async refreshVerification() {
         const refreshed = await reloadCurrentUser();
         if (refreshed) {
-          setUser({ ...refreshed });
+          setUser({
+            uid: refreshed.uid,
+            email: refreshed.email,
+            emailVerified: Boolean(refreshed.emailVerified),
+            displayName: refreshed.displayName || null,
+          });
           if (refreshed.emailVerified) {
             lastVerifiedUidRef.current = null;
             await syncBackendSession(refreshed);

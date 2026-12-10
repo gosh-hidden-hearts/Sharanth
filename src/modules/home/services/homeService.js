@@ -70,6 +70,34 @@ export const homeService = {
   getDailyQuote: () => apiRequest('/quotes/daily'),
 
   async getDashboardData() {
+    const fallbackCoupleSettings = {
+      space_title: appConfig.appName,
+      relationship_intro:
+        'A quiet digital sanctuary built exclusively for our shared memories, private notes, and quiet moments together.',
+      anniversary_date: null,
+    };
+    const fallbackPartner1 = {
+      display_name: appConfig.partners.partner1Name,
+      avatar_url: null,
+      role: 'partner_1',
+    };
+    const fallbackPartner2 = {
+      display_name: appConfig.partners.partner2Name,
+      avatar_url: null,
+      role: 'partner_2',
+    };
+
+    if (!appConfig.isBackendConfigured) {
+      return {
+        settings: fallbackCoupleSettings,
+        partners: [fallbackPartner1, fallbackPartner2],
+        highlights: [],
+        dailyQuote: getDailyFallbackQuote(),
+        megaStatus: null,
+        backendReachable: false,
+      };
+    }
+
     const [coupleRes, highlightsRes, quoteRes, megaStatusRes] = await Promise.allSettled([
       this.getCoupleOverview(),
       this.getMemoryHighlights(6),
@@ -81,30 +109,23 @@ export const homeService = {
     const highlightsPayload = highlightsRes.status === 'fulfilled' ? highlightsRes.value : null;
     const quotePayload = quoteRes.status === 'fulfilled' ? quoteRes.value : null;
     const megaStatus = megaStatusRes.status === 'fulfilled' ? megaStatusRes.value : null;
+    const backendReachable =
+      coupleRes.status === 'fulfilled' ||
+      highlightsRes.status === 'fulfilled' ||
+      quoteRes.status === 'fulfilled' ||
+      megaStatusRes.status === 'fulfilled';
 
     const rawPartners = couplePayload?.partners || [];
-    const partner1 = rawPartners.find((p) => p.role === 'partner_1') || {
-      display_name: appConfig.partners.partner1Name,
-      avatar_url: null,
-      role: 'partner_1',
-    };
-    const partner2 = rawPartners.find((p) => p.role === 'partner_2') || {
-      display_name: appConfig.partners.partner2Name,
-      avatar_url: null,
-      role: 'partner_2',
-    };
+    const partner1 = rawPartners.find((p) => p.role === 'partner_1') || fallbackPartner1;
+    const partner2 = rawPartners.find((p) => p.role === 'partner_2') || fallbackPartner2;
 
     return {
-      settings: couplePayload?.settings || {
-        space_title: appConfig.appName,
-        relationship_intro:
-          'A quiet digital sanctuary built exclusively for our shared memories, private notes, and quiet moments together.',
-        anniversary_date: null,
-      },
+      settings: couplePayload?.settings || fallbackCoupleSettings,
       partners: [partner1, partner2],
       highlights: highlightsPayload?.items || [],
       dailyQuote: quotePayload?.quote || getDailyFallbackQuote(),
       megaStatus,
+      backendReachable,
     };
   },
 };

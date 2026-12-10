@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Heart, HeartHandshake, Plus, Sparkles, Star, Trash2 } from 'lucide-react';
 import { getDailyFallbackQuote } from '../home/services/homeService.js';
+import { appConfig } from '../../config/appConfig.js';
 import { quotesService } from './services/quotesService.js';
 import './styles/quotes.css';
 
@@ -28,6 +29,11 @@ export default function QuotesModule() {
   const [error, setError] = useState('');
 
   const loadQuotes = useCallback(async () => {
+    if (!appConfig.isBackendConfigured) {
+      setConfigured(false);
+      return;
+    }
+
     setError('');
     try {
       const [listRes, dailyRes] = await Promise.all([
@@ -40,6 +46,7 @@ export default function QuotesModule() {
         setDailyQuote(dailyRes.quote);
       }
     } catch (err) {
+      setConfigured(false);
       setError(err.message || 'Unable to load quotes.');
     }
   }, [category, favoritesOnly]);

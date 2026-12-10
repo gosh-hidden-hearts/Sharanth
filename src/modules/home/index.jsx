@@ -23,6 +23,7 @@ const INITIAL_DASHBOARD = {
   highlights: [],
   dailyQuote: getDailyFallbackQuote(),
   megaStatus: null,
+  backendReachable: true,
 };
 
 export default function HomeModule() {
@@ -52,6 +53,11 @@ export default function HomeModule() {
         partners={dashboard.partners}
         currentUserEmail={user?.email}
       />
+      {dashboard.backendReachable === false && (
+        <div role="status" className="glass-card" style={{ padding: '0.85rem 1.15rem', color: 'var(--status-warning)', fontSize: '0.86rem' }}>
+          Backend service is currently unavailable. You are signed in safely; synced photos, vault records, and live chat will connect once the backend server is online.
+        </div>
+      )}
       <QuickAccessGrid />
       <MemoryHighlights highlights={dashboard.highlights} megaStatus={dashboard.megaStatus} />
       <DailyQuoteCard quote={dashboard.dailyQuote} />

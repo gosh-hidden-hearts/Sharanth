@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { buildMediaStreamUrl, megaApi } from '../../services/mega/megaApi.js';
+import { appConfig } from '../../config/appConfig.js';
 import { memoriesService } from './services/memoriesService.js';
 import { MemoryUploadModal } from './components/MemoryUploadModal.jsx';
 import { MemoryViewerModal } from './components/MemoryViewerModal.jsx';
@@ -54,6 +55,15 @@ export default function MemoriesModule() {
   const [editingMemory, setEditingMemory] = useState(null);
 
   const loadAll = useCallback(async () => {
+    if (!appConfig.isBackendConfigured) {
+      setConfigured(false);
+      setSupabaseConfigured(false);
+      setMegaConnected(false);
+      setLoading(false);
+      setError('Backend service is currently unavailable for this deployment.');
+      return;
+    }
+
     setLoading(true);
     setError('');
     try {
@@ -82,6 +92,8 @@ export default function MemoriesModule() {
       setLimit(Number(memoriesRes?.limit || 24));
       setUnsavedMegaCount(Number(memoriesRes?.unsavedMegaCount || 0));
     } catch (err) {
+      setConfigured(false);
+      setSupabaseConfigured(false);
       setError(err.message || 'Unable to load Memories right now.');
     } finally {
       setLoading(false);

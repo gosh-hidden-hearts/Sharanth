@@ -11,6 +11,7 @@ import {
   Trash2,
   Unlock,
 } from 'lucide-react';
+import { appConfig } from '../../config/appConfig.js';
 import { safetyLockerService } from './services/safetyLockerService.js';
 import { decryptVaultPayload, encryptVaultPayload } from './services/vaultCrypto.js';
 import { VAULT_CATEGORIES, VaultRecordModal } from './components/VaultRecordModal.jsx';
@@ -70,6 +71,10 @@ export default function SafetyLockerModule() {
   }, [unlocked, resetIdleTimer]);
 
   const fetchAndDecrypt = useCallback(async (activePassphrase) => {
+    if (!appConfig.isBackendConfigured) {
+      setConfigured(false);
+      throw new Error('Backend vault service is currently unavailable.');
+    }
     setBusy(true);
     setError('');
     try {
@@ -97,6 +102,11 @@ export default function SafetyLockerModule() {
       setPassphrase(activePassphrase);
       setUnlocked(true);
       setUnlockInput('');
+    } catch (err) {
+      if (err?.status === 503 || !appConfig.isBackendConfigured) {
+        setConfigured(false);
+      }
+      throw err;
     } finally {
       setBusy(false);
     }
@@ -215,6 +225,12 @@ export default function SafetyLockerModule() {
       {error && (
         <div role="alert" className="vault-alert">
           {error}
+        </div>
+      )}
+
+      {!appConfig.isBackendConfigured && !unlocked && (
+        <div role="status" className="glass-card" style={{ padding: '1rem 1.25rem', color: 'var(--status-warning)' }}>
+          Backend vault service is currently unavailable. Cloud records cannot be unlocked or stored until the backend server is configured.
         </div>
       )}
 

@@ -27,11 +27,28 @@ export async function apiRequest(path, options = {}) {
     requestBody = JSON.stringify(body);
   }
 
-  const response = await fetch(`${appConfig.apiBaseUrl}${path}`, {
-    method,
-    headers: requestHeaders,
-    body: requestBody,
-  });
+  if (!appConfig.apiBaseUrl) {
+    throw new ApiError(
+      'Backend service is unavailable for this deployment.',
+      503,
+      { backendUnavailable: true }
+    );
+  }
+
+  let response;
+  try {
+    response = await fetch(`${appConfig.apiBaseUrl}${path}`, {
+      method,
+      headers: requestHeaders,
+      body: requestBody,
+    });
+  } catch {
+    throw new ApiError(
+      'Backend service is currently unreachable. Please check your connection or server status.',
+      503,
+      { backendUnavailable: true }
+    );
+  }
 
   const contentType = response.headers.get('content-type') || '';
   const data = contentType.includes('application/json')

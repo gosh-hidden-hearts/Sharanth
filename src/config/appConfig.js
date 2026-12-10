@@ -9,23 +9,42 @@ function isPrivateLanOrLocalHost(hostname) {
   );
 }
 
+export function isLocalhostUrl(url = '') {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
 export function resolveApiBaseUrl(
   explicitUrl = configuredApiBaseUrl,
-  loc = typeof window !== 'undefined' ? window.location : null
+  loc = typeof window !== 'undefined' ? window.location : null,
+  isProd = Boolean(import.meta.env.PROD)
 ) {
-  if (explicitUrl) return String(explicitUrl).replace(/\/$/, '');
+  const cleaned = String(explicitUrl || '').trim().replace(/\/$/, '');
+  if (cleaned) {
+    if (isProd && isLocalhostUrl(cleaned)) {
+      return '';
+    }
+    return cleaned;
+  }
 
-  if (loc?.hostname && loc.protocol === 'http:' && isPrivateLanOrLocalHost(loc.hostname)) {
+  if (!isProd && loc?.hostname && loc.protocol === 'http:' && isPrivateLanOrLocalHost(loc.hostname)) {
     return `http://${loc.hostname}:4001/api`;
   }
 
-  return 'http://localhost:4001/api';
+  return isProd ? '' : 'http://localhost:4001/api';
 }
+
+const resolvedApiBaseUrl = resolveApiBaseUrl();
 
 export const appConfig = {
   appName: import.meta.env.VITE_APP_NAME || 'US — Our Private Universe',
   appVersion: import.meta.env.VITE_APP_VERSION || '0.2.0',
-  apiBaseUrl: resolveApiBaseUrl(),
+  apiBaseUrl: resolvedApiBaseUrl,
+  isBackendConfigured: Boolean(resolvedApiBaseUrl),
   allowedEmails: (import.meta.env.VITE_ALLOWED_USER_EMAILS || 'partner1@example.com,partner2@example.com')
     .split(',')
     .map((email) => email.trim().toLowerCase())

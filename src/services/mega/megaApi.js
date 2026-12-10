@@ -2,7 +2,7 @@ import { apiRequest } from '../api/apiClient.js';
 import { appConfig } from '../../config/appConfig.js';
 
 export function buildMediaStreamUrl(streamPath, { preview = false, download = false } = {}) {
-  if (!streamPath) return '';
+  if (!streamPath || !appConfig.apiBaseUrl) return '';
   const origin = appConfig.apiBaseUrl.replace(/\/api\/?$/, '');
   const url = new URL(`${origin}${streamPath}`);
   if (preview) url.searchParams.set('preview', '1');

@@ -7,6 +7,7 @@ describe('Firebase error formatting for Option 1 manual setup', () => {
     expect(formatFirebaseAuthError({ code: 'auth/user-not-found' })).toContain('not been registered yet');
     expect(formatFirebaseAuthError({ code: 'auth/wrong-password' })).toContain('Incorrect password');
     expect(formatFirebaseAuthError({ code: 'auth/invalid-credential' })).toContain('not registered yet');
+    expect(formatFirebaseAuthError({ code: 'auth/invalid-email' })).toContain('valid authorized email');
     expect(formatFirebaseAuthError({ code: 'auth/operation-not-allowed' })).toContain('currently disabled');
     expect(formatFirebaseAuthError({ code: 'auth/too-many-requests' })).toContain('Too many requests');
   });
