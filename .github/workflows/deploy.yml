@@ -32,14 +32,33 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Check frontend Actions variables
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID || secrets.VITE_FIREBASE_APP_ID }}
+          VITE_ALLOWED_USER_EMAILS: ${{ vars.VITE_ALLOWED_USER_EMAILS || secrets.VITE_ALLOWED_USER_EMAILS }}
+        run: |
+          missing=""
+          for key in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_ALLOWED_USER_EMAILS; do
+            val=$(printenv "$key" || true)
+            if [ -z "$val" ]; then
+              missing="$missing $key"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Missing GitHub Actions Variables/Secrets:$missing. Add them in Settings -> Secrets and variables -> Actions -> Variables so login works on GitHub Pages."
+          fi
+
       - name: Build production bundle
         env:
-          VITE_APP_NAME: ${{ vars.VITE_APP_NAME }}
-          VITE_APP_VERSION: ${{ vars.VITE_APP_VERSION }}
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          VITE_ALLOWED_USER_EMAILS: ${{ vars.VITE_ALLOWED_USER_EMAILS }}
-          VITE_PARTNER_1_NAME: ${{ vars.VITE_PARTNER_1_NAME }}
-          VITE_PARTNER_2_NAME: ${{ vars.VITE_PARTNER_2_NAME }}
+          VITE_APP_NAME: ${{ vars.VITE_APP_NAME || secrets.VITE_APP_NAME }}
+          VITE_APP_VERSION: ${{ vars.VITE_APP_VERSION || secrets.VITE_APP_VERSION }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || secrets.VITE_API_BASE_URL }}
+          VITE_ALLOWED_USER_EMAILS: ${{ vars.VITE_ALLOWED_USER_EMAILS || secrets.VITE_ALLOWED_USER_EMAILS }}
+          VITE_PARTNER_1_NAME: ${{ vars.VITE_PARTNER_1_NAME || secrets.VITE_PARTNER_1_NAME }}
+          VITE_PARTNER_2_NAME: ${{ vars.VITE_PARTNER_2_NAME || secrets.VITE_PARTNER_2_NAME }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY || secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN || secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID || secrets.VITE_FIREBASE_PROJECT_ID }}

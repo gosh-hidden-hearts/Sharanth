@@ -1,13 +1,22 @@
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL;
 
-function resolveApiBaseUrl() {
-  if (configuredApiBaseUrl) return configuredApiBaseUrl.replace(/\/$/, '');
+function isPrivateLanOrLocalHost(hostname) {
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.endsWith('.local') ||
+    /^(10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168\.\d{1,3})\.\d{1,3}$/.test(hostname)
+  );
+}
 
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    const hostname = window.location.hostname;
-    if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
-      return `http://${hostname}:4001/api`;
-    }
+export function resolveApiBaseUrl(
+  explicitUrl = configuredApiBaseUrl,
+  loc = typeof window !== 'undefined' ? window.location : null
+) {
+  if (explicitUrl) return String(explicitUrl).replace(/\/$/, '');
+
+  if (loc?.hostname && loc.protocol === 'http:' && isPrivateLanOrLocalHost(loc.hostname)) {
+    return `http://${loc.hostname}:4001/api`;
   }
 
   return 'http://localhost:4001/api';

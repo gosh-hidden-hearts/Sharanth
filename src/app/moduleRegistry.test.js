@@ -5,7 +5,7 @@ import {
   getHomeQuickAccessModules,
   getModuleIcon,
 } from './moduleRegistry.js';
-import { isEmailAllowlistedClient } from '../config/appConfig.js';
+import { isEmailAllowlistedClient, resolveApiBaseUrl } from '../config/appConfig.js';
 
 describe('moduleRegistry', () => {
   it('registers all 6 core modules with unique ids and routes', () => {
@@ -36,5 +36,15 @@ describe('isEmailAllowlistedClient', () => {
     expect(isEmailAllowlistedClient('PARTNER1@EXAMPLE.COM', allowlist)).toBe(true);
     expect(isEmailAllowlistedClient('stranger@example.com', allowlist)).toBe(false);
     expect(isEmailAllowlistedClient('', allowlist)).toBe(false);
+  });
+
+  it('resolves explicit API URL, LAN dev URL, and avoids broken HTTPS port-4001 fallbacks', () => {
+    expect(resolveApiBaseUrl('https://api.example.com/api/')).toBe('https://api.example.com/api');
+    expect(resolveApiBaseUrl('', { protocol: 'http:', hostname: '192.168.1.42' })).toBe(
+      'http://192.168.1.42:4001/api'
+    );
+    expect(resolveApiBaseUrl('', { protocol: 'https:', hostname: 'gosh-hidden-hearts.github.io' })).toBe(
+      'http://localhost:4001/api'
+    );
   });
 });
