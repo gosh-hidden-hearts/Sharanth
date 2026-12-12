@@ -11,17 +11,34 @@ function parseCsvList(value, { lowercase = false, maxItems = Infinity } = {}) {
     .slice(0, maxItems);
 }
 
+function toHttpsOrigin(hostOrUrl) {
+  const trimmed = String(hostOrUrl || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+export function buildCorsOrigins(envSource = process.env) {
+  const configuredCors = parseCsvList(envSource.CORS_ORIGIN || 'http://localhost:5173');
+  const nodeEnv = envSource.NODE_ENV || 'development';
+  const devCorsExtras =
+    nodeEnv === 'development' ? ['http://localhost:5173', 'http://127.0.0.1:5173'] : [];
+  const vercelOrigins = [
+    envSource.VERCEL_URL,
+    envSource.VERCEL_BRANCH_URL,
+    envSource.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .map(toHttpsOrigin)
+    .filter(Boolean);
+
+  return Array.from(new Set([...configuredCors, ...devCorsExtras, ...vercelOrigins]));
+}
+
 const fallbackSecret = crypto.randomBytes(32).toString('hex');
-const configuredCors = parseCsvList(process.env.CORS_ORIGIN || 'http://localhost:5173');
-const devCorsExtras =
-  (process.env.NODE_ENV || 'development') === 'development'
-    ? ['http://localhost:5173', 'http://127.0.0.1:5173']
-    : [];
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT || 4001),
-  corsOrigins: Array.from(new Set([...configuredCors, ...devCorsExtras])),
+  corsOrigins: buildCorsOrigins(process.env),
   allowedUserEmails: parseCsvList(process.env.ALLOWED_USER_EMAILS, { lowercase: true, maxItems: 2 }),
   allowedUserUids: parseCsvList(process.env.ALLOWED_USER_UIDS, { maxItems: 2 }),
   mediaTokenSecret: process.env.MEDIA_TOKEN_SECRET || fallbackSecret,

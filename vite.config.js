@@ -1,8 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+const isVercelBuild = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+const basePath = process.env.VITE_APP_BASE_PATH || (isVercelBuild ? '/' : '/Sharanth/');
+
 export default defineConfig({
-  base: '/Sharanth/',
+  base: basePath,
+  define: {
+    'import.meta.env.VITE_VERCEL_BUILD': JSON.stringify(isVercelBuild ? '1' : ''),
+  },
   plugins: [react()],
   server: {
     port: 5173,

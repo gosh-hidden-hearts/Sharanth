@@ -6,6 +6,7 @@ import {
   getModuleIcon,
 } from './moduleRegistry.js';
 import { isEmailAllowlistedClient, resolveApiBaseUrl } from '../config/appConfig.js';
+import { buildMediaStreamUrl } from '../services/mega/megaApi.js';
 
 describe('moduleRegistry', () => {
   it('registers all 6 core modules with unique ids and routes', () => {
@@ -52,5 +53,21 @@ describe('isEmailAllowlistedClient', () => {
     expect(resolveApiBaseUrl('', { protocol: 'https:', hostname: 'gosh-hidden-hearts.github.io' }, false)).toBe(
       'http://localhost:4001/api'
     );
+    expect(resolveApiBaseUrl('', { protocol: 'https:', hostname: 'sharanth.vercel.app' }, true, true)).toBe(
+      '/api'
+    );
+    expect(resolveApiBaseUrl('http://localhost:4001/api', null, true, true)).toBe('/api');
+    expect(resolveApiBaseUrl('http://localhost:4001/api', null, false, true)).toBe('/api');
+    expect(resolveApiBaseUrl('/api/', null, true, false)).toBe('/api');
+  });
+
+  it('builds absolute and same-origin relative media stream URLs safely', () => {
+    expect(
+      buildMediaStreamUrl('/api/mega/stream/n1?token=abc', { preview: true }, '/api')
+    ).toBe('/api/mega/stream/n1?token=abc&preview=1');
+    expect(
+      buildMediaStreamUrl('/api/mega/stream/n1?token=abc', { download: true }, 'https://api.example.com/api')
+    ).toBe('https://api.example.com/api/mega/stream/n1?token=abc&download=1');
+    expect(buildMediaStreamUrl('/api/mega/stream/n1?token=abc', {}, '')).toBe('');
   });
 });

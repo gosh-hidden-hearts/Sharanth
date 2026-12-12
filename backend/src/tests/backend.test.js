@@ -19,11 +19,9 @@ import {
 } from '../services/database/supabaseService.js';
 import { getMegaFolderPaths } from '../config/megaConfig.js';
 import { classifyMediaType, sortMegaNodes } from '../services/mega/megaService.js';
-import {
-  buildRenamedFilename,
-  readableTitleFromFilename,
-} from '../services/memories/memoriesService.js';
-import { createApp } from '../app.js';
+import { buildRenamedFilename, readableTitleFromFilename } from '../services/memories/memoriesService.js';
+import defaultApp, { createApp } from '../app.js';
+import { buildCorsOrigins } from '../config/env.js';
 
 function createMockRes() {
   return {
@@ -401,5 +399,48 @@ describe('Supabase schema readiness & SQL RLS migrations', () => {
     assert.match(rlsSql, /REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon/i);
     assert.match(hardeningSql, /email_verified/i);
     assert.match(hardeningSql, /supabase_realtime/i);
+  });
+});
+
+describe('Vercel Services runtime configuration', () => {
+  it('includes Vercel deployment, branch, and production origins in buildCorsOrigins', () => {
+    const origins = buildCorsOrigins({
+      NODE_ENV: 'production',
+      CORS_ORIGIN: 'https://gosh-hidden-hearts.github.io',
+      VERCEL_URL: 'sharanth-git-main.vercel.app',
+      VERCEL_BRANCH_URL: 'https://sharanth-branch.vercel.app/',
+      VERCEL_PROJECT_PRODUCTION_URL: 'sharanth.vercel.app',
+    });
+
+    assert.deepEqual(origins, [
+      'https://gosh-hidden-hearts.github.io',
+      'https://sharanth-git-main.vercel.app',
+      'https://sharanth-branch.vercel.app',
+      'https://sharanth.vercel.app',
+    ]);
+  });
+
+  it('sets Express trust proxy and handles X-Forwarded-For without rate-limit errors', async () => {
+    assert.equal(typeof defaultApp, 'function');
+    assert.equal(defaultApp.get('trust proxy'), 1);
+
+    const app = createApp();
+    assert.equal(app.get('trust proxy'), 1);
+
+    const server = await new Promise((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+
+    try {
+      const { port } = server.address();
+      const response = await fetch(`http://127.0.0.1:${port}/api/health`, {
+        headers: { 'X-Forwarded-For': '203.0.113.10' },
+      });
+      assert.equal(response.status, 200);
+      const data = await response.json();
+      assert.equal(data.ok, true);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });

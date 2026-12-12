@@ -1,13 +1,26 @@
 import { apiRequest } from '../api/apiClient.js';
 import { appConfig } from '../../config/appConfig.js';
 
-export function buildMediaStreamUrl(streamPath, { preview = false, download = false } = {}) {
-  if (!streamPath || !appConfig.apiBaseUrl) return '';
-  const origin = appConfig.apiBaseUrl.replace(/\/api\/?$/, '');
-  const url = new URL(`${origin}${streamPath}`);
+export function buildMediaStreamUrl(
+  streamPath,
+  { preview = false, download = false } = {},
+  apiBaseUrl = appConfig.apiBaseUrl
+) {
+  if (!streamPath || !apiBaseUrl) return '';
+  const origin = apiBaseUrl.replace(/\/api\/?$/, '');
+  const rawUrl = `${origin}${streamPath}`;
+
+  if (/^https?:\/\//i.test(rawUrl)) {
+    const url = new URL(rawUrl);
+    if (preview) url.searchParams.set('preview', '1');
+    if (download) url.searchParams.set('download', '1');
+    return url.toString();
+  }
+
+  const url = new URL(rawUrl, 'http://placeholder.local');
   if (preview) url.searchParams.set('preview', '1');
   if (download) url.searchParams.set('download', '1');
-  return url.toString();
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 export const megaApi = {

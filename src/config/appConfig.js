@@ -1,4 +1,5 @@
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const isVercelRuntimeBuild = import.meta.env.VITE_VERCEL_BUILD === '1';
 
 function isPrivateLanOrLocalHost(hostname) {
   return (
@@ -21,14 +22,19 @@ export function isLocalhostUrl(url = '') {
 export function resolveApiBaseUrl(
   explicitUrl = configuredApiBaseUrl,
   loc = typeof window !== 'undefined' ? window.location : null,
-  isProd = Boolean(import.meta.env.PROD)
+  isProd = Boolean(import.meta.env.PROD),
+  isVercelBuild = isVercelRuntimeBuild
 ) {
   const cleaned = String(explicitUrl || '').trim().replace(/\/$/, '');
   if (cleaned) {
-    if (isProd && isLocalhostUrl(cleaned)) {
-      return '';
+    if (isLocalhostUrl(cleaned) && (isProd || isVercelBuild)) {
+      return isVercelBuild ? '/api' : '';
     }
     return cleaned;
+  }
+
+  if (isVercelBuild) {
+    return '/api';
   }
 
   if (!isProd && loc?.hostname && loc.protocol === 'http:' && isPrivateLanOrLocalHost(loc.hostname)) {
