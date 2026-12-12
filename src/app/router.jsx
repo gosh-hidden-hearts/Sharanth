@@ -2,12 +2,14 @@ import { Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { AppLayout } from '../layouts/AppLayout.jsx';
 import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
+import { AdminRoute } from '../components/AdminRoute.jsx';
 import { buildLazyModuleMap, getEnabledModules } from './moduleRegistry.js';
 import LoginPage from '../pages/LoginPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 
 const enabledModules = getEnabledModules();
 const lazyModules = buildLazyModuleMap(enabledModules);
+const HomeDashboardComponent = lazyModules.home;
 
 function ModuleSuspense({ children }) {
   return (
@@ -46,24 +48,37 @@ export const router = createBrowserRouter(
       children: [
         ...enabledModules.map((mod) => {
           const Component = lazyModules[mod.id];
+          const protectedElement = (
+            <AdminRoute>
+              <ModuleSuspense>
+                <Component />
+              </ModuleSuspense>
+            </AdminRoute>
+          );
           return mod.route === '/'
             ? {
                 index: true,
-                element: (
-                  <ModuleSuspense>
-                    <Component />
-                  </ModuleSuspense>
-                ),
+                element: protectedElement,
               }
             : {
                 path: mod.route.replace(/^\//, ''),
-                element: (
-                  <ModuleSuspense>
-                    <Component />
-                  </ModuleSuspense>
-                ),
+                element: protectedElement,
               };
         }),
+        ...(HomeDashboardComponent
+          ? [
+              {
+                path: 'admin',
+                element: (
+                  <AdminRoute>
+                    <ModuleSuspense>
+                      <HomeDashboardComponent />
+                    </ModuleSuspense>
+                  </AdminRoute>
+                ),
+              },
+            ]
+          : []),
         {
           path: '*',
           element: <NotFoundPage />,

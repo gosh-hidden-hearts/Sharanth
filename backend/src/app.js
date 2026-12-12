@@ -44,9 +44,15 @@ export function createApp() {
     rateLimit({
       windowMs: env.rateLimitWindowMs,
       max: env.rateLimitMaxRequests,
-      skip: (req) => req.path.startsWith('/api/mega/stream/'),
+      skip: (req) =>
+        req.path === '/api/health' ||
+        req.path === '/api/auth/admin/session' ||
+        req.path.startsWith('/api/mega/stream/'),
       standardHeaders: true,
       legacyHeaders: false,
+      message: {
+        error: 'Too many requests. Please wait a moment before trying again.',
+      },
     })
   );
   app.use(express.json({ limit: '2mb' }));

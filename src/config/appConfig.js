@@ -56,6 +56,15 @@ export const appConfig = {
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean)
     .slice(0, 2),
+  adminEmails: (
+    import.meta.env.VITE_ADMIN_EMAILS ||
+    import.meta.env.VITE_ALLOWED_USER_EMAILS ||
+    'prasanthgokul736@gmail.com,sharanyasiva4@gmail.com'
+  )
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 2),
   partners: {
     partner1Name: import.meta.env.VITE_PARTNER_1_NAME || 'Partner One',
     partner2Name: import.meta.env.VITE_PARTNER_2_NAME || 'Partner Two',
@@ -66,4 +75,10 @@ export function isEmailAllowlistedClient(email, allowedList = appConfig.allowedE
   if (!email) return false;
   const normalized = String(email).trim().toLowerCase();
   return Array.isArray(allowedList) && allowedList.includes(normalized);
+}
+
+export function isAdminEmailClient(email, adminList = appConfig.adminEmails) {
+  if (!email) return false;
+  const normalized = String(email).trim().toLowerCase();
+  return Array.isArray(adminList) && adminList.includes(normalized);
 }

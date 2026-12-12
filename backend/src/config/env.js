@@ -43,6 +43,21 @@ export const env = {
   allowedUserUids: parseCsvList(process.env.ALLOWED_USER_UIDS, { maxItems: 2 }),
   mediaTokenSecret: process.env.MEDIA_TOKEN_SECRET || fallbackSecret,
   mediaTokenTtlSeconds: Number(process.env.MEDIA_TOKEN_TTL_SECONDS || 300),
+  admin: {
+    emails: parseCsvList(
+      process.env.ADMIN_EMAILS || 'prasanthgokul736@gmail.com,sharanyasiva4@gmail.com',
+      { lowercase: true, maxItems: 2 }
+    ),
+    sharedPassword: process.env.ADMIN_SHARED_PASSWORD || '',
+    sessionSecret:
+      process.env.ADMIN_SESSION_SECRET ||
+      process.env.MEDIA_TOKEN_SECRET ||
+      fallbackSecret,
+    sessionTtlSeconds: Number(process.env.ADMIN_SESSION_TTL_SECONDS || 12 * 60 * 60),
+    cookieName: process.env.ADMIN_SESSION_COOKIE_NAME || 'us_admin_session',
+    loginRateLimitWindowMs: Number(process.env.ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
+    loginRateLimitMaxAttempts: Number(process.env.ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS || 20),
+  },
   maxUploadBytes: Number(process.env.MAX_UPLOAD_FILE_SIZE_MB || 50) * 1024 * 1024,
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
   rateLimitMaxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS || 120),

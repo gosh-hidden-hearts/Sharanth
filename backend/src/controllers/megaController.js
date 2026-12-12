@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { megaService } from '../services/mega/megaService.js';
 import { getMegaFolderPaths } from '../config/megaConfig.js';
 import { signMediaToken, verifyMediaToken } from '../utils/mediaToken.js';
-import { requireAuthorizedCouple } from '../middleware/authMiddleware.js';
+import { requireAdminSession } from '../middleware/authMiddleware.js';
 
 const connectSchema = z.object({
   secondFactorCode: z.string().trim().max(12).optional(),
@@ -161,7 +161,7 @@ export async function streamMegaMedia(req, res, next) {
     } else {
       let authorized = false;
       await new Promise((resolve) => {
-        requireAuthorizedCouple(req, res, (err) => {
+        requireAdminSession(req, res, (err) => {
           authorized = !err && Boolean(req.authUser);
           resolve();
         });

@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute.jsx';
+import { AdminRoute } from './AdminRoute.jsx';
 
 const mockState = {
   user: null,
   loading: false,
+  isAdmin: false,
   isEmailVerified: false,
   logout: vi.fn(),
   refreshVerification: vi.fn(),
@@ -21,6 +23,7 @@ afterEach(() => {
   cleanup();
   mockState.user = null;
   mockState.loading = false;
+  mockState.isAdmin = false;
   mockState.isEmailVerified = false;
   mockState.logout.mockReset();
   mockState.refreshVerification.mockReset();
@@ -91,5 +94,50 @@ describe('ProtectedRoute', () => {
     );
 
     expect(screen.getByText('Private Sanctuary')).toBeTruthy();
+  });
+
+  it('restricts AdminRoute exclusively to authenticated Admin sessions and blocks regular Firebase users', () => {
+    mockState.user = {
+      uid: 'reg-1',
+      email: 'someone@gmail.com',
+      emailVerified: true,
+      isAdmin: false,
+      authMethod: 'firebase',
+    };
+    mockState.isAdmin = false;
+    mockState.isEmailVerified = true;
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <AdminRoute>
+          <div>Admin Sanctuary</div>
+        </AdminRoute>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText('Admin Sanctuary')).toBeNull();
+    expect(screen.getByText(/Admin Access Restricted/i)).toBeTruthy();
+    expect(screen.getByText(/someone@gmail.com/i)).toBeTruthy();
+
+    cleanup();
+
+    mockState.user = {
+      uid: 'admin:prasanthgokul736@gmail.com',
+      email: 'prasanthgokul736@gmail.com',
+      emailVerified: true,
+      isAdmin: true,
+      authMethod: 'admin-cookie',
+    };
+    mockState.isAdmin = true;
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <AdminRoute>
+          <div>Admin Sanctuary</div>
+        </AdminRoute>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Admin Sanctuary')).toBeTruthy();
   });
 });

@@ -13,7 +13,8 @@ export function AppLayout() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const modules = getEnabledModules();
+  const isStandardUser = Boolean(user && user.isAdmin === false);
+  const modules = isStandardUser ? [] : getEnabledModules();
   const dockModules = modules.slice(0, 4);
   const currentModule = modules.find((mod) =>
     mod.route === '/' ? location.pathname === '/' : location.pathname.startsWith(mod.route)

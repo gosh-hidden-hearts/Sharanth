@@ -25,7 +25,7 @@ export function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  if (!isEmailVerified) {
+  if (!user.isAdmin && !isEmailVerified) {
     return (
       <EmailVerificationGate
         email={user.email}

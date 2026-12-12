@@ -34,8 +34,12 @@ export async function revokeUserRefreshTokens(uid, adminAuth = getFirebaseAdminA
   return true;
 }
 
-export function resolvePartnerRole(email, allowedEmails = env.allowedUserEmails) {
-  const index = allowedEmails.indexOf(String(email || '').trim().toLowerCase());
+export function resolvePartnerRole(
+  email,
+  allowedEmails = env.allowedUserEmails.length ? env.allowedUserEmails : env.admin.emails
+) {
+  const effectiveAllowed = allowedEmails.length ? allowedEmails : env.admin.emails;
+  const index = effectiveAllowed.indexOf(String(email || '').trim().toLowerCase());
   if (index === 0) return 'partner_1';
   if (index === 1) return 'partner_2';
   return null;

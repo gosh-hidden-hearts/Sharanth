@@ -67,7 +67,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {!isFirebaseConfigured && (
+        {!isFirebaseConfigured && !appConfig.isBackendConfigured && (
           <div
             style={{
               marginBottom: '1rem',
@@ -180,7 +180,11 @@ export default function LoginPage() {
             </div>
           </label>
 
-          <button type="submit" className="btn-primary" disabled={submitting || !isFirebaseConfigured}>
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={submitting || (!isFirebaseConfigured && !appConfig.isBackendConfigured)}
+          >
             <Lock size={16} />
             {submitting ? 'Verifying Credentials...' : 'Enter Private Universe'}
           </button>

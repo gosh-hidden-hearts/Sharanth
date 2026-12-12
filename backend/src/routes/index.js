@@ -1,8 +1,9 @@
 import { Router } from 'express';
+import { env } from '../config/env.js';
 import { isFirebaseAdminConfigured } from '../config/firebaseAdmin.js';
 import { isSupabaseAdminConfigured } from '../config/supabaseAdmin.js';
 import { isMegaConfigured } from '../config/megaConfig.js';
-import { requireAuthorizedCouple } from '../middleware/authMiddleware.js';
+import { requireAdminSession } from '../middleware/authMiddleware.js';
 import { verifyDatabaseSchema } from '../services/database/supabaseService.js';
 import authRoutes from './authRoutes.js';
 import megaRoutes from './megaRoutes.js';
@@ -24,11 +25,29 @@ router.get('/health', (_req, res) => {
       firebaseAdminConfigured: isFirebaseAdminConfigured(),
       supabaseConfigured: isSupabaseAdminConfigured(),
       megaConfigured: isMegaConfigured(),
+      adminAuthConfigured: Boolean(env.admin.sharedPassword),
     },
   });
 });
 
-router.get('/db/status', requireAuthorizedCouple, async (_req, res, next) => {
+router.get('/admin/dashboard', requireAdminSession, (req, res) => {
+  res.json({
+    ok: true,
+    admin: {
+      uid: req.authUser.uid,
+      email: req.authUser.email,
+      role: req.authUser.role,
+      authMethod: req.authUser.authMethod,
+    },
+    integrations: {
+      firebaseAdminConfigured: isFirebaseAdminConfigured(),
+      supabaseConfigured: isSupabaseAdminConfigured(),
+      megaConfigured: isMegaConfigured(),
+    },
+  });
+});
+
+router.get('/db/status', requireAdminSession, async (_req, res, next) => {
   try {
     res.json(await verifyDatabaseSchema());
   } catch (error) {
@@ -36,13 +55,13 @@ router.get('/db/status', requireAuthorizedCouple, async (_req, res, next) => {
   }
 });
 
+router.use('/auth', authRoutes);
 router.use('/mega', megaRoutes);
-router.use('/auth', requireAuthorizedCouple, authRoutes);
-router.use('/memories', requireAuthorizedCouple, memoriesRoutes);
-router.use('/chat', requireAuthorizedCouple, chatRoutes);
-router.use('/vault', requireAuthorizedCouple, vaultRoutes);
-router.use('/quotes', requireAuthorizedCouple, quotesRoutes);
-router.use('/couple', requireAuthorizedCouple, coupleRoutes);
-router.use('/modules', requireAuthorizedCouple, modulesRoutes);
+router.use('/memories', requireAdminSession, memoriesRoutes);
+router.use('/chat', requireAdminSession, chatRoutes);
+router.use('/vault', requireAdminSession, vaultRoutes);
+router.use('/quotes', requireAdminSession, quotesRoutes);
+router.use('/couple', requireAdminSession, coupleRoutes);
+router.use('/modules', requireAdminSession, modulesRoutes);
 
 export default router;

@@ -41,6 +41,7 @@ export async function apiRequest(path, options = {}) {
       method,
       headers: requestHeaders,
       body: requestBody,
+      credentials: 'include',
     });
   } catch {
     throw new ApiError(

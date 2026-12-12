@@ -6,7 +6,20 @@ import assert from 'node:assert/strict';
 import { signMediaToken, verifyMediaToken } from '../utils/mediaToken.js';
 import { redactObject } from '../utils/logger.js';
 import { verifySignedJwtWithCertMap } from '../utils/firebaseJwtVerifier.js';
-import { createRequireAuthorizedCouple, isAuthorizedCoupleUser } from '../middleware/authMiddleware.js';
+import {
+  createRequireAdminSession,
+  createRequireAuthenticatedSession,
+  createRequireAuthorizedCouple,
+  isAuthorizedCoupleUser,
+} from '../middleware/authMiddleware.js';
+import { clearInMemoryRevokedSessions } from '../services/auth/adminAuthService.js';
+import {
+  buildAdminCookieOptions,
+  parseCookieHeader,
+  signAdminSessionToken,
+  verifyAdminSessionToken,
+} from '../utils/adminSession.js';
+import { env } from '../config/env.js';
 import {
   resolvePartnerRole,
   revokeUserRefreshTokens,
@@ -442,5 +455,226 @@ describe('Vercel Services runtime configuration', () => {
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
+  });
+});
+
+describe('Dual Admin authentication without Firebase & regular Firebase role isolation', () => {
+  it('covers all 8 Admin, non-Admin, cookie refresh, wrong password, and logout invalidation cases', async () => {
+    clearInMemoryRevokedSessions();
+    const prevEmails = [...env.admin.emails];
+    const prevPassword = env.admin.sharedPassword;
+    const prevSecret = env.admin.sessionSecret;
+
+    env.admin.emails = ['prasanthgokul736@gmail.com', 'sharanyasiva4@gmail.com'];
+    env.admin.sharedPassword = 'TestSharedAdminPassword#2026';
+    env.admin.sessionSecret = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+    const app = createApp();
+    const server = await new Promise((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+
+    try {
+      const { port } = server.address();
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // Case 1: prasanthgokul736@gmail.com + shared password = Admin Login SUCCESS + HTTP-only cookie
+      const loginAdmin1 = await fetch(`${baseUrl}/api/auth/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'PRASANTHGOKUL736@gmail.com',
+          password: 'TestSharedAdminPassword#2026',
+        }),
+      });
+      assert.equal(loginAdmin1.status, 200);
+      const admin1Body = await loginAdmin1.json();
+      assert.equal(admin1Body.authenticated, true);
+      assert.equal(admin1Body.isAdmin, true);
+      assert.equal(admin1Body.role, 'admin');
+      assert.equal(admin1Body.authMethod, 'admin-cookie');
+      assert.equal(admin1Body.user.email, 'prasanthgokul736@gmail.com');
+
+      const setCookie1 = loginAdmin1.headers.get('set-cookie') || '';
+      assert.match(setCookie1, /us_admin_session=/);
+      assert.match(setCookie1, /HttpOnly/i);
+      assert.match(setCookie1, /SameSite=Lax/i);
+      const cookieHeader1 = setCookie1.split(';')[0];
+
+      // Refresh session persists & Admin dashboard accessible for Admin 1
+      const refresh1 = await fetch(`${baseUrl}/api/auth/admin/session`, {
+        headers: { Cookie: cookieHeader1 },
+      });
+      assert.equal(refresh1.status, 200);
+      const refresh1Json = await refresh1.json();
+      assert.equal(refresh1Json.authenticated, true);
+      assert.equal(refresh1Json.isAdmin, true);
+
+      const dash1 = await fetch(`${baseUrl}/api/admin/dashboard`, {
+        headers: { Cookie: cookieHeader1 },
+      });
+      assert.equal(dash1.status, 200);
+      const dash1Json = await dash1.json();
+      assert.equal(dash1Json.admin.email, 'prasanthgokul736@gmail.com');
+
+      // Case 2: sharanyasiva4@gmail.com + shared password = Admin Login SUCCESS independently
+      const loginAdmin2 = await fetch(`${baseUrl}/api/auth/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'sharanyasiva4@gmail.com',
+          password: 'TestSharedAdminPassword#2026',
+        }),
+      });
+      assert.equal(loginAdmin2.status, 200);
+      const cookieHeader2 = (loginAdmin2.headers.get('set-cookie') || '').split(';')[0];
+      const dash2 = await fetch(`${baseUrl}/api/admin/dashboard`, {
+        headers: { Cookie: cookieHeader2 },
+      });
+      assert.equal(dash2.status, 200);
+      assert.equal((await dash2.json()).admin.email, 'sharanyasiva4@gmail.com');
+
+      // Case 3: Other Gmail + shared password = MUST NOT receive Admin access
+      const otherAttempt = await fetch(`${baseUrl}/api/auth/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'other.person@gmail.com',
+          password: 'TestSharedAdminPassword#2026',
+        }),
+      });
+      assert.equal(otherAttempt.status, 403);
+      assert.equal(otherAttempt.headers.get('set-cookie'), null);
+
+      // Case 4: Either Admin Gmail + incorrect password = Login FAILED
+      for (const adminEmail of ['prasanthgokul736@gmail.com', 'sharanyasiva4@gmail.com']) {
+        const badPassRes = await fetch(`${baseUrl}/api/auth/admin/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: adminEmail, password: 'WrongPassword123' }),
+        });
+        assert.equal(badPassRes.status, 401);
+        assert.equal(badPassRes.headers.get('set-cookie'), null);
+      }
+
+      // Case 6: Unauthenticated Admin dashboard blocked
+      const unauthDash = await fetch(`${baseUrl}/api/admin/dashboard`);
+      assert.equal(unauthDash.status, 401);
+
+      // Case 7: Logout completely invalidates session cookie on server (replay rejected!)
+      const logoutRes = await fetch(`${baseUrl}/api/auth/admin/logout`, {
+        method: 'POST',
+        headers: { Cookie: cookieHeader1 },
+      });
+      assert.equal(logoutRes.status, 200);
+      assert.equal((await logoutRes.json()).sessionInvalidated, true);
+
+      const replayDash = await fetch(`${baseUrl}/api/admin/dashboard`, {
+        headers: { Cookie: cookieHeader1 },
+      });
+      assert.equal(replayDash.status, 401);
+
+      const replayRefresh = await fetch(`${baseUrl}/api/auth/admin/session`, {
+        headers: { Cookie: cookieHeader1 },
+      });
+      assert.equal(replayRefresh.status, 401);
+    } finally {
+      env.admin.emails = prevEmails;
+      env.admin.sharedPassword = prevPassword;
+      env.admin.sessionSecret = prevSecret;
+      clearInMemoryRevokedSessions();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  it('allows regular verified Firebase users non-admin session access while blocking Admin routes (Case 5 & 6)', async () => {
+    const authOpts = {
+      getAdminAuth: () => ({
+        verifyIdToken: async (token) => {
+          if (token === 'regular-verified') {
+            return { uid: 'fb-user-1', email: 'normal.user@gmail.com', email_verified: true };
+          }
+          if (token === 'admin-spoof-firebase') {
+            return { uid: 'fb-spoof', email: 'prasanthgokul736@gmail.com', email_verified: true };
+          }
+          throw new Error('invalid token');
+        },
+      }),
+      getAdminEmails: () => ['prasanthgokul736@gmail.com', 'sharanyasiva4@gmail.com'],
+      getAdminCookieName: () => 'us_admin_session',
+      getAdminSessionSecret: () => 'secret-for-tests',
+      checkRevoked: async () => false,
+    };
+
+    const requireAuth = createRequireAuthenticatedSession(authOpts);
+    const requireAdmin = createRequireAdminSession(authOpts);
+
+    // Regular Firebase user passes requireAuth as non-admin
+    const reqRegular = { headers: { authorization: 'Bearer regular-verified' } };
+    const resRegular = createMockRes();
+    let passedAuth = false;
+    await requireAuth(reqRegular, resRegular, () => {
+      passedAuth = true;
+    });
+    assert.equal(passedAuth, true);
+    assert.equal(reqRegular.authUser.isAdmin, false);
+    assert.equal(reqRegular.authUser.role, 'user');
+    assert.equal(reqRegular.authUser.authMethod, 'firebase');
+
+    // Regular Firebase user blocked with 403 on Admin middleware
+    const reqRegularAdmin = { headers: { authorization: 'Bearer regular-verified' } };
+    const resRegularAdmin = createMockRes();
+    let passedAdmin = false;
+    await requireAdmin(reqRegularAdmin, resRegularAdmin, () => {
+      passedAdmin = true;
+    });
+    assert.equal(passedAdmin, false);
+    assert.equal(resRegularAdmin.statusCode, 403);
+
+    // Firebase token using an Admin email is rejected (Admins bypass Firebase)
+    const reqSpoof = { headers: { authorization: 'Bearer admin-spoof-firebase' } };
+    const resSpoof = createMockRes();
+    await requireAdmin(reqSpoof, resSpoof, () => {});
+    assert.equal(resSpoof.statusCode, 403);
+
+    // Signed HTTP-only Admin cookie passes requireAdmin cleanly
+    const { token } = signAdminSessionToken({
+      email: 'sharanyasiva4@gmail.com',
+      secret: 'secret-for-tests',
+    });
+    const reqCookie = { headers: { cookie: `us_admin_session=${encodeURIComponent(token)}` } };
+    const resCookie = createMockRes();
+    let cookiePassed = false;
+    await requireAdmin(reqCookie, resCookie, () => {
+      cookiePassed = true;
+    });
+    assert.equal(cookiePassed, true);
+    assert.equal(reqCookie.authUser.isAdmin, true);
+    assert.equal(reqCookie.authUser.email, 'sharanyasiva4@gmail.com');
+
+    // Verify HTTPS & cross-origin cookie option detection
+    const httpsOpts = buildAdminCookieOptions({
+      secure: false,
+      headers: { 'x-forwarded-proto': 'https', host: 'sharanth.vercel.app', origin: 'https://sharanth.vercel.app' },
+    });
+    assert.equal(httpsOpts.httpOnly, true);
+    assert.equal(httpsOpts.secure, true);
+    assert.equal(httpsOpts.sameSite, 'lax');
+
+    const crossOpts = buildAdminCookieOptions({
+      secure: true,
+      headers: { host: 'api.example.com', origin: 'https://gosh-hidden-hearts.github.io' },
+    });
+    assert.equal(crossOpts.sameSite, 'none');
+    assert.equal(crossOpts.secure, true);
+
+    assert.equal(parseCookieHeader('a=1; us_admin_session=tok%2E123').us_admin_session, 'tok.123');
+    assert.equal(
+      verifyAdminSessionToken(token, {
+        secret: 'secret-for-tests',
+        adminEmails: ['prasanthgokul736@gmail.com', 'sharanyasiva4@gmail.com'],
+      })?.email,
+      'sharanyasiva4@gmail.com'
+    );
   });
 });

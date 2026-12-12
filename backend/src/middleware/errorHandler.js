@@ -5,7 +5,14 @@ export function notFoundHandler(req, res) {
 }
 
 export function errorHandler(err, req, res, _next) {
-  const status = err.statusCode || err.status || 500;
+  const isZod = err?.name === 'ZodError';
+  const status = isZod ? 400 : err.statusCode || err.status || 500;
+  const clientMessage = isZod
+    ? err.issues?.[0]?.message || 'Invalid request input.'
+    : status >= 500 && status !== 503
+      ? 'Internal server error.'
+      : err.message;
+
   logger.error('Request failed', {
     method: req.method,
     path: req.originalUrl,
@@ -14,6 +21,6 @@ export function errorHandler(err, req, res, _next) {
   });
 
   res.status(status).json({
-    error: status >= 500 ? 'Internal server error.' : err.message,
+    error: clientMessage,
   });
 }

@@ -1,52 +1,189 @@
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import {
   bootstrapCoupleProfile,
   getAuthorizedUserProfile,
   recordAuthAudit,
   revokeUserRefreshTokens,
-  syncSupabaseAuthenticatedClaim,
-  touchUserLastSeen,
 } from '../services/auth/authService.js';
+import {
+  authenticateAdminCredentials,
+  isAdminSessionRevoked,
+  revokeAdminSession,
+  syncAdminProfile,
+} from '../services/auth/adminAuthService.js';
+import {
+  buildAdminCookieOptions,
+  parseCookieHeader,
+  verifyAdminSessionToken,
+} from '../utils/adminSession.js';
 import { listRecentAuditLogs } from '../services/database/supabaseService.js';
+
+const adminLoginSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address.').max(200),
+  password: z.string().min(1, 'Password is required.').max(200),
+});
 
 const bootstrapSchema = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
   bio: z.string().trim().max(300).optional(),
 });
 
-export async function getSession(req, res, next) {
+export async function adminLogin(req, res, next) {
   try {
-    const claimUpdated = await syncSupabaseAuthenticatedClaim(req.authUser.uid, req.authUser.claims);
-    let profile = await getAuthorizedUserProfile(req.authUser.uid);
-
-    if (!profile) {
-      const bootstrapped = await bootstrapCoupleProfile({
-        uid: req.authUser.uid,
-        email: req.authUser.email,
-      });
-      profile = bootstrapped.profile || null;
-    } else {
-      await touchUserLastSeen(profile.id);
-    }
-
-    await recordAuthAudit({
-      userId: profile?.id || null,
-      action: 'auth.session_verified',
-      metadata: { uid: req.authUser.uid },
+    const payload = adminLoginSchema.parse(req.body || {});
+    const result = await authenticateAdminCredentials({
+      email: payload.email,
+      password: payload.password,
     });
+
+    res.cookie(
+      env.admin.cookieName,
+      result.token,
+      buildAdminCookieOptions(req, { maxAgeSeconds: env.admin.sessionTtlSeconds })
+    );
 
     res.json({
       authenticated: true,
-      claimUpdated,
+      isAdmin: true,
+      role: 'admin',
+      authMethod: 'admin-cookie',
+      user: result.user,
+      profile: result.profile,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getAdminSession(req, res, next) {
+  try {
+    const cookies = parseCookieHeader(req.headers.cookie || '');
+    const token = cookies[env.admin.cookieName];
+
+    if (!token) {
+      return res.json({
+        authenticated: false,
+        isAdmin: false,
+        user: null,
+      });
+    }
+
+    const session = verifyAdminSessionToken(token);
+    if (!session || (await isAdminSessionRevoked(session.sid))) {
+      res.clearCookie(env.admin.cookieName, buildAdminCookieOptions(req));
+      return res.status(401).json({
+        authenticated: false,
+        isAdmin: false,
+        error: 'Admin session is invalid or expired.',
+      });
+    }
+
+    const profile = await syncAdminProfile({ uid: session.uid, email: session.email });
+
+    return res.json({
+      authenticated: true,
+      isAdmin: true,
+      role: 'admin',
+      authMethod: 'admin-cookie',
       user: {
-        uid: req.authUser.uid,
-        email: req.authUser.email,
-        emailVerified: req.authUser.emailVerified,
+        uid: session.uid,
+        email: session.email,
+        emailVerified: true,
+        role: 'admin',
+        isAdmin: true,
+        authMethod: 'admin-cookie',
       },
       profile,
     });
   } catch (error) {
+    return next(error);
+  }
+}
+
+export async function adminLogout(req, res, next) {
+  try {
+    const cookies = parseCookieHeader(req.headers.cookie || '');
+    const token = cookies[env.admin.cookieName];
+    const session = token ? verifyAdminSessionToken(token, { nowSeconds: 0 }) : null;
+
+    if (session?.sid) {
+      await revokeAdminSession({
+        sid: session.sid,
+        email: session.email,
+        exp: session.exp,
+      });
+    }
+
+    res.clearCookie(env.admin.cookieName, buildAdminCookieOptions(req));
+
+    res.json({
+      loggedOut: true,
+      sessionInvalidated: true,
+    });
+  } catch (error) {
     next(error);
+  }
+}
+
+export async function getSession(req, res, next) {
+  try {
+    if (req.authUser.isAdmin && req.authUser.authMethod === 'admin-cookie') {
+      const profile = await syncAdminProfile({
+        uid: req.authUser.uid,
+        email: req.authUser.email,
+      });
+
+      await recordAuthAudit({
+        userId: profile?.id || null,
+        action: 'auth.admin_session_verified',
+        metadata: { uid: req.authUser.uid, sid: req.authUser.sid },
+      });
+
+      return res.json({
+        authenticated: true,
+        isAdmin: true,
+        role: 'admin',
+        authMethod: 'admin-cookie',
+        user: {
+          uid: req.authUser.uid,
+          email: req.authUser.email,
+          emailVerified: true,
+          role: 'admin',
+          isAdmin: true,
+          authMethod: 'admin-cookie',
+        },
+        profile,
+      });
+    }
+
+    await recordAuthAudit({
+      userId: null,
+      action: 'auth.firebase_user_session_verified',
+      metadata: { uid: req.authUser.uid, email: req.authUser.email },
+    });
+
+    return res.json({
+      authenticated: true,
+      isAdmin: false,
+      role: 'user',
+      authMethod: 'firebase',
+      user: {
+        uid: req.authUser.uid,
+        email: req.authUser.email,
+        emailVerified: req.authUser.emailVerified,
+        role: 'user',
+        isAdmin: false,
+        authMethod: 'firebase',
+      },
+      permissions: {
+        isAdmin: false,
+        canAccessAdminDashboard: false,
+      },
+      profile: null,
+    });
+  } catch (error) {
+    return next(error);
   }
 }
 
@@ -74,6 +211,20 @@ export async function bootstrapProfile(req, res, next) {
 
 export async function logoutSession(req, res, next) {
   try {
+    if (req.authUser.isAdmin && req.authUser.authMethod === 'admin-cookie') {
+      await revokeAdminSession({
+        sid: req.authUser.sid,
+        email: req.authUser.email,
+        exp: req.authUser.exp,
+      });
+      res.clearCookie(env.admin.cookieName, buildAdminCookieOptions(req));
+
+      return res.json({
+        loggedOut: true,
+        sessionInvalidated: true,
+      });
+    }
+
     await revokeUserRefreshTokens(req.authUser.uid);
     const profile = await getAuthorizedUserProfile(req.authUser.uid);
 
@@ -83,9 +234,9 @@ export async function logoutSession(req, res, next) {
       metadata: { uid: req.authUser.uid },
     });
 
-    res.json({ loggedOut: true, tokensRevoked: true });
+    return res.json({ loggedOut: true, tokensRevoked: true });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 

@@ -12,14 +12,14 @@ import {
   streamMegaMedia,
   uploadMegaFile,
 } from '../controllers/megaController.js';
-import { requireAuthorizedCouple } from '../middleware/authMiddleware.js';
+import { requireAdminSession } from '../middleware/authMiddleware.js';
 import { uploadMiddleware } from '../middleware/uploadValidator.js';
 
 const router = Router();
 
 router.get('/stream/:nodeId', streamMegaMedia);
 
-router.use(requireAuthorizedCouple);
+router.use(requireAdminSession);
 router.get('/status', getMegaStatus);
 router.post('/connect', connectMega);
 router.post('/disconnect', disconnectMega);
