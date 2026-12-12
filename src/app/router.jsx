@@ -1,10 +1,7 @@
 import { Suspense } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppLayout } from '../layouts/AppLayout.jsx';
-import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
-import { AdminRoute } from '../components/AdminRoute.jsx';
 import { buildLazyModuleMap, getEnabledModules } from './moduleRegistry.js';
-import LoginPage from '../pages/LoginPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 
 const enabledModules = getEnabledModules();
@@ -36,33 +33,27 @@ export const router = createBrowserRouter(
   [
     {
       path: '/login',
-      element: <LoginPage />,
+      element: <Navigate to="/" replace />,
     },
     {
       path: '/',
-      element: (
-        <ProtectedRoute>
-          <AppLayout />
-        </ProtectedRoute>
-      ),
+      element: <AppLayout />,
       children: [
         ...enabledModules.map((mod) => {
           const Component = lazyModules[mod.id];
-          const protectedElement = (
-            <AdminRoute>
-              <ModuleSuspense>
-                <Component />
-              </ModuleSuspense>
-            </AdminRoute>
+          const moduleElement = (
+            <ModuleSuspense>
+              <Component />
+            </ModuleSuspense>
           );
           return mod.route === '/'
             ? {
                 index: true,
-                element: protectedElement,
+                element: moduleElement,
               }
             : {
                 path: mod.route.replace(/^\//, ''),
-                element: protectedElement,
+                element: moduleElement,
               };
         }),
         ...(HomeDashboardComponent
@@ -70,11 +61,9 @@ export const router = createBrowserRouter(
               {
                 path: 'admin',
                 element: (
-                  <AdminRoute>
-                    <ModuleSuspense>
-                      <HomeDashboardComponent />
-                    </ModuleSuspense>
-                  </AdminRoute>
+                  <ModuleSuspense>
+                    <HomeDashboardComponent />
+                  </ModuleSuspense>
                 ),
               },
             ]

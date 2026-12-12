@@ -141,3 +141,25 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('Admin Sanctuary')).toBeTruthy();
   });
 });
+
+describe('public route guards', () => {
+  it('renders protected children without authentication', () => {
+    render(
+      <ProtectedRoute>
+        <div>Private Sanctuary</div>
+      </ProtectedRoute>
+    );
+
+    expect(screen.getByText('Private Sanctuary')).toBeTruthy();
+  });
+
+  it('renders admin children without authentication', () => {
+    render(
+      <AdminRoute>
+        <div>Admin Sanctuary</div>
+      </AdminRoute>
+    );
+
+    expect(screen.getByText('Admin Sanctuary')).toBeTruthy();
+  });
+});
