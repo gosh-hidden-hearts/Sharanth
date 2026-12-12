@@ -57,6 +57,11 @@ export const env = {
     cookieName: process.env.ADMIN_SESSION_COOKIE_NAME || 'us_admin_session',
     loginRateLimitWindowMs: Number(process.env.ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),
     loginRateLimitMaxAttempts: Number(process.env.ADMIN_LOGIN_RATE_LIMIT_MAX_ATTEMPTS || 20),
+    allowDevLocalBypass:
+      (process.env.NODE_ENV || 'development') === 'development' &&
+      !process.env.VERCEL &&
+      !process.env.VERCEL_ENV &&
+      process.env.ALLOW_LOCAL_DEV_AUTO_LOGIN !== 'false',
   },
   maxUploadBytes: Number(process.env.MAX_UPLOAD_FILE_SIZE_MB || 50) * 1024 * 1024,
   rateLimitWindowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000),

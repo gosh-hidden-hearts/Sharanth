@@ -165,3 +165,39 @@ export async function authenticateAdminCredentials(
     profile,
   };
 }
+
+export async function authenticateLocalDevAdmin({
+  adminEmails = env.admin.emails,
+  sessionSecret = env.admin.sessionSecret,
+  sessionTtlSeconds = env.admin.sessionTtlSeconds,
+  supabase = getSupabaseAdmin(),
+} = {}) {
+  const defaultAdminEmail = normalizeEmail(adminEmails[0] || '');
+  if (!defaultAdminEmail) {
+    const err = new Error('No Admin email configured for local development session.');
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const { token, session } = signAdminSessionToken({
+    email: defaultAdminEmail,
+    ttlSeconds: sessionTtlSeconds,
+    secret: sessionSecret,
+  });
+
+  const profile = await syncAdminProfile({ uid: session.uid, email: session.email }, { supabase });
+
+  return {
+    token,
+    session,
+    user: {
+      uid: session.uid,
+      email: session.email,
+      emailVerified: true,
+      role: 'admin',
+      isAdmin: true,
+      authMethod: 'admin-cookie',
+    },
+    profile,
+  };
+}

@@ -677,4 +677,56 @@ describe('Dual Admin authentication without Firebase & regular Firebase role iso
       'sharanyasiva4@gmail.com'
     );
   });
+
+  it('allows localhost dev auto-session ONLY in non-Vercel development mode and blocks it in production', async () => {
+    clearInMemoryRevokedSessions();
+    const prevNodeEnv = env.nodeEnv;
+    const prevAllowDev = env.admin.allowDevLocalBypass;
+    const prevEmails = [...env.admin.emails];
+    const prevSecret = env.admin.sessionSecret;
+
+    env.admin.emails = ['prasanthgokul736@gmail.com', 'sharanyasiva4@gmail.com'];
+    env.admin.sessionSecret = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+
+    const app = createApp();
+    const server = await new Promise((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+
+    try {
+      const { port } = server.address();
+      const baseUrl = `http://127.0.0.1:${port}`;
+
+      // Production mode MUST block dev-session (403)
+      env.nodeEnv = 'production';
+      env.admin.allowDevLocalBypass = false;
+      const prodRes = await fetch(`${baseUrl}/api/auth/admin/dev-session`, { method: 'POST' });
+      assert.equal(prodRes.status, 403);
+      assert.equal(prodRes.headers.get('set-cookie'), null);
+
+      // Localhost development mode grants valid Admin HTTP-only cookie
+      env.nodeEnv = 'development';
+      env.admin.allowDevLocalBypass = true;
+      const devRes = await fetch(`${baseUrl}/api/auth/admin/dev-session`, { method: 'POST' });
+      assert.equal(devRes.status, 200);
+      const devBody = await devRes.json();
+      assert.equal(devBody.authenticated, true);
+      assert.equal(devBody.isAdmin, true);
+      assert.equal(devBody.user.email, 'prasanthgokul736@gmail.com');
+
+      const cookieHeader = (devRes.headers.get('set-cookie') || '').split(';')[0];
+      assert.match(cookieHeader, /us_admin_session=/);
+      const dashRes = await fetch(`${baseUrl}/api/admin/dashboard`, {
+        headers: { Cookie: cookieHeader },
+      });
+      assert.equal(dashRes.status, 200);
+    } finally {
+      env.nodeEnv = prevNodeEnv;
+      env.admin.allowDevLocalBypass = prevAllowDev;
+      env.admin.emails = prevEmails;
+      env.admin.sessionSecret = prevSecret;
+      clearInMemoryRevokedSessions();
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
 });

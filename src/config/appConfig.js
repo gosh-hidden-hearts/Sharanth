@@ -82,3 +82,19 @@ export function isAdminEmailClient(email, adminList = appConfig.adminEmails) {
   const normalized = String(email).trim().toLowerCase();
   return Array.isArray(adminList) && adminList.includes(normalized);
 }
+
+export function isLocalDevAuthBypass({
+  isDev = Boolean(import.meta.env.DEV),
+  isProd = Boolean(import.meta.env.PROD),
+  mode = import.meta.env.MODE,
+  isVercelBuild = isVercelRuntimeBuild,
+  loc = typeof window !== 'undefined' ? window.location : null,
+  hasManualSignOut = typeof window !== 'undefined' &&
+    window.sessionStorage?.getItem('us_dev_manual_login') === '1',
+} = {}) {
+  if (!isDev || isProd || mode === 'test' || isVercelBuild || hasManualSignOut) {
+    return false;
+  }
+  const hostname = String(loc?.hostname || '').toLowerCase();
+  return Boolean(hostname && isPrivateLanOrLocalHost(hostname));
+}

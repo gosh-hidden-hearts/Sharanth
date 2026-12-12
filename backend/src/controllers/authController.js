@@ -8,6 +8,7 @@ import {
 } from '../services/auth/authService.js';
 import {
   authenticateAdminCredentials,
+  authenticateLocalDevAdmin,
   isAdminSessionRevoked,
   revokeAdminSession,
   syncAdminProfile,
@@ -123,6 +124,56 @@ export async function adminLogout(req, res, next) {
     });
   } catch (error) {
     next(error);
+  }
+}
+
+function isLoopbackOrPrivateHost(hostname = '') {
+  const host = String(hostname || '').toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '::1' ||
+    /^(10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168\.\d{1,3})\.\d{1,3}$/.test(host)
+  );
+}
+
+export async function devAdminSession(req, res, next) {
+  try {
+    const isAllowedEnv =
+      env.allowDevLocalBypass === undefined
+        ? env.admin.allowDevLocalBypass
+        : env.allowDevLocalBypass;
+    if (
+      !isAllowedEnv ||
+      env.nodeEnv !== 'development' ||
+      process.env.VERCEL ||
+      process.env.VERCEL_ENV ||
+      !isLoopbackOrPrivateHost(req.hostname)
+    ) {
+      return res.status(403).json({
+        error: 'Local development auto-login is disabled outside localhost development.',
+      });
+    }
+
+    const result = await authenticateLocalDevAdmin();
+
+    res.cookie(
+      env.admin.cookieName,
+      result.token,
+      buildAdminCookieOptions(req, { maxAgeSeconds: env.admin.sessionTtlSeconds })
+    );
+
+    return res.json({
+      authenticated: true,
+      isAdmin: true,
+      role: 'admin',
+      authMethod: 'admin-cookie',
+      devAutoLogin: true,
+      user: result.user,
+      profile: result.profile,
+    });
+  } catch (error) {
+    return next(error);
   }
 }
 

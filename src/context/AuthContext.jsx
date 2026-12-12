@@ -11,7 +11,9 @@ import {
 } from '../services/firebase/firebaseClient.js';
 import { apiRequest } from '../services/api/apiClient.js';
 import { resetSupabaseClient } from '../services/supabase/supabaseClient.js';
-import { appConfig, isAdminEmailClient } from '../config/appConfig.js';
+import { appConfig, isAdminEmailClient, isLocalDevAuthBypass } from '../config/appConfig.js';
+
+const DEV_MANUAL_LOGIN_KEY = 'us_dev_manual_login';
 
 const AuthContext = createContext(null);
 
@@ -123,6 +125,54 @@ export function AuthProvider({ children }) {
         }
       }
 
+      if (import.meta.env.DEV && !import.meta.env.PROD && isLocalDevAuthBypass()) {
+        try {
+          const devRes = await apiRequest('/auth/admin/dev-session', {
+            method: 'POST',
+            skipAuth: true,
+          });
+          if (!mounted) return false;
+          if (devRes?.authenticated && devRes?.isAdmin && devRes?.user) {
+            activeAuthMethodRef.current = 'admin-cookie';
+            lastVerifiedUidRef.current = devRes.user.uid;
+            setAuthError('');
+            setUser({
+              uid: devRes.user.uid,
+              email: devRes.user.email,
+              emailVerified: true,
+              displayName: devRes.profile?.display_name || devRes.user.email,
+              role: 'admin',
+              isAdmin: true,
+              authMethod: 'admin-cookie',
+            });
+            setProfile(devRes.profile || null);
+            setBackendStatus('verified');
+            adminSettled = true;
+            setLoading(false);
+            return true;
+          }
+        } catch {
+          if (!mounted) return false;
+          const fallbackEmail = appConfig.adminEmails[0] || 'prasanthgokul736@gmail.com';
+          activeAuthMethodRef.current = 'dev-local-offline';
+          setAuthError('');
+          setUser({
+            uid: `admin:${fallbackEmail}`,
+            email: fallbackEmail,
+            emailVerified: true,
+            displayName: appConfig.partners.partner1Name || fallbackEmail,
+            role: 'admin',
+            isAdmin: true,
+            authMethod: 'dev-local-offline',
+          });
+          setProfile(null);
+          setBackendStatus('backend-offline');
+          adminSettled = true;
+          setLoading(false);
+          return true;
+        }
+      }
+
       adminSettled = true;
       finishLoadingIfReady();
       return false;
@@ -134,7 +184,7 @@ export function AuthProvider({ children }) {
       await adminCheckPromise;
       if (!mounted) return;
 
-      if (activeAuthMethodRef.current === 'admin-cookie') {
+      if (activeAuthMethodRef.current === 'admin-cookie' || activeAuthMethodRef.current === 'dev-local-offline') {
         firebaseSettled = true;
         finishLoadingIfReady();
         return;
@@ -235,6 +285,9 @@ export function AuthProvider({ children }) {
 
           activeAuthMethodRef.current = 'admin-cookie';
           lastVerifiedUidRef.current = adminUser.uid;
+          if (typeof window !== 'undefined') {
+            window.sessionStorage?.removeItem(DEV_MANUAL_LOGIN_KEY);
+          }
           setUser(adminUser);
           setProfile(result.profile || null);
           setBackendStatus('verified');
@@ -250,6 +303,10 @@ export function AuthProvider({ children }) {
           activeAuthMethodRef.current === 'admin-cookie' ||
           user?.authMethod === 'admin-cookie' ||
           user?.isAdmin === true;
+
+        if (import.meta.env.DEV && !import.meta.env.PROD && typeof window !== 'undefined') {
+          window.sessionStorage?.setItem(DEV_MANUAL_LOGIN_KEY, '1');
+        }
 
         try {
           if (appConfig.isBackendConfigured) {

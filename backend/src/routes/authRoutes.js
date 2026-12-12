@@ -5,6 +5,7 @@ import {
   adminLogin,
   adminLogout,
   bootstrapProfile,
+  devAdminSession,
   getAdminSession,
   getAuditLogs,
   getSession,
@@ -30,6 +31,7 @@ const router = Router();
 
 router.post('/admin/login', adminLoginRateLimiter, adminLogin);
 router.get('/admin/session', getAdminSession);
+router.post('/admin/dev-session', devAdminSession);
 router.post('/admin/logout', adminLogout);
 
 router.get('/session', requireAuthenticatedSession, getSession);

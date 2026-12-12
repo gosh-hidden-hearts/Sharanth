@@ -5,7 +5,11 @@ import {
   getHomeQuickAccessModules,
   getModuleIcon,
 } from './moduleRegistry.js';
-import { isEmailAllowlistedClient, resolveApiBaseUrl } from '../config/appConfig.js';
+import {
+  isEmailAllowlistedClient,
+  isLocalDevAuthBypass,
+  resolveApiBaseUrl,
+} from '../config/appConfig.js';
 import { buildMediaStreamUrl } from '../services/mega/megaApi.js';
 
 describe('moduleRegistry', () => {
@@ -69,5 +73,51 @@ describe('isEmailAllowlistedClient', () => {
       buildMediaStreamUrl('/api/mega/stream/n1?token=abc', { download: true }, 'https://api.example.com/api')
     ).toBe('https://api.example.com/api/mega/stream/n1?token=abc&download=1');
     expect(buildMediaStreamUrl('/api/mega/stream/n1?token=abc', {}, '')).toBe('');
+  });
+
+  it('enables auto-login bypass exclusively on localhost development and disables it in production or Vercel', () => {
+    expect(
+      isLocalDevAuthBypass({
+        isDev: true,
+        isProd: false,
+        mode: 'development',
+        isVercelBuild: false,
+        loc: { hostname: 'localhost' },
+        hasManualSignOut: false,
+      })
+    ).toBe(true);
+
+    expect(
+      isLocalDevAuthBypass({
+        isDev: false,
+        isProd: true,
+        mode: 'production',
+        isVercelBuild: false,
+        loc: { hostname: 'gosh-hidden-hearts.github.io' },
+        hasManualSignOut: false,
+      })
+    ).toBe(false);
+
+    expect(
+      isLocalDevAuthBypass({
+        isDev: false,
+        isProd: true,
+        mode: 'production',
+        isVercelBuild: true,
+        loc: { hostname: 'sharanth.vercel.app' },
+        hasManualSignOut: false,
+      })
+    ).toBe(false);
+
+    expect(
+      isLocalDevAuthBypass({
+        isDev: true,
+        isProd: false,
+        mode: 'development',
+        isVercelBuild: false,
+        loc: { hostname: 'localhost' },
+        hasManualSignOut: true,
+      })
+    ).toBe(false);
   });
 });

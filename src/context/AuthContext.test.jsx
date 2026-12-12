@@ -46,6 +46,7 @@ vi.mock('../config/appConfig.js', () => ({
     ['prasanthgokul736@gmail.com', 'sharanyasiva4@gmail.com'].includes(
       String(email || '').trim().toLowerCase()
     ),
+  isLocalDevAuthBypass: () => false,
 }));
 
 vi.mock('../services/api/apiClient.js', () => ({
